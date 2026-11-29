@@ -1,0 +1,34 @@
+hey we are bulding the referal based web system in which user first onboard and make the account okay and after he made the account
+he have to deposit the 1000 PKR okay and there when user is making the account following things must be asked that are "NAME, CNIC, PHONE NUMBER
+, EMAIL and linked account (selection between easypaisa or jazzcash) and account information like easypaisa jazzcash account title and number" and after
+that he first add the 1000pkr in the account number of our on the other hand there is the accountant role which manage that this user 
+want to make the account and he tranfer the amount to them and there accountant on (accountant role dashbaord) dashbard he check if that payment 
+receive or not as he make that account done by verifying the payment then that user get account approval and he or she can see his dashbaord
+that hte first phase next phase is as he get the account he see the 2 wings like "left wing" & "right wing" which means persons must be added
+in the left wing and right wing as well here its the first person whom entering into the system so after that in left wing and right wing the 
+person add more persons so as he created the account and procede with adding the person he get a referal link to add a person and there he copy it
+and send it to his friends and mates bcz its have the 2 wings so 2 referals will be generated so its 2 links generated his work is done now based on his 
+2 referals he add the other persons 2 referal means 4 persons bcz lets say in right wing one referal generated then based on that referal 2 more person able to being added
+so in that also 2 wings generated and move further so means first person add in the system 2 wings generated and in each wing like one referal the more 2 persons generated and 
+then in these 2 each person have own left and right wing so that cycle generated each and each 
+
+now in this cycle what we gonna do further is the payments as the first person add he pay the 1000 so his balance must show the 1000 in amount and after that its mandatory despite 
+of the person added via referal he must have to pay 1000 rupees in teh account we provide to enter into the system so now further the commision that is as the 2 person being add by
+the person then each person addition he must got the 250 rupees but only in case if one person added another person okay and the amount of 75 will be given to the person whom the referal 
+person is going added that the first person so teh cycle will become 
+
+person A add into the system so he create the 2 refereal and bcz he paid teh 1000 so his balance will be shown as 1000 and after that the links generated and the 2 persons being added by 
+first person A like B and C so as now they enter into teh account same they both send the 1000 as a entry fee as they enter into the system by the referal of A person then the A person get the 
+500 addition into his account and his balance becomes 1500 bcz 2 persons added and 250 for per person and here the A person step 1 is compeleted and here the check is his first step only be 
+compeleted when both B and C persons added if any of them not added then his first step not being compeleted and he dont get the amount until the 2 person one from right and one from left being
+added okay so as the 2 persons added first step of A person get compeleted now on perosn B and person C as the person B added the next 2 by his own generated referal link not by the person A
+link so here as also 1000 shonw in his balance bcz 1000 is entry fee and after that he add the 2 persons and he get the 1500 same step as for teh first one but here the addition is now if the 
+person b added his 2 members like D and E here the first A person will get the reward of 75 PKR and added in the balance and hence when that D will add more E and F then same 1000 fee addition
+include the 500 add when 2 adding same process will work means this cycle will work around and upto the 16th step the first A person will get the 5 ruppes bcz when first we talk about the
+75 its being gradualy reduced by 5 like first get 75 and then further addition A person get the 70 and further addition 65 and when count reach to 5 then system will get stopped
+i hope you understand how the system will work and based on this the following roles are present one is the admin ofcourse that have all teh management of the system and second is the 
+accountant role that is only responsive for the approval of hte funds received and also if have to transfer then he also have the access of all the registered members data and the next role
+ofcourse user which is discussed above and next is the HR page where all teh HR related policies must be managed by the HR role
+
+i want you to divide this into the phases and ensure here the one more thing is the person whom refereal link through the next person is added then further if cycle continues then the very first person
+cant have teh access that whom further members are being added it is done for the privacy okay 

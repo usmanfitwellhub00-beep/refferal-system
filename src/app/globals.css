@@ -1,0 +1,261 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 0.625rem;
+  /* Client-specified brand color: Indigo #560591. Off-white background
+     carries a faint violet tint (hue 305, matching the brand) so
+     translucent/glass cards have something with color to show through
+     instead of reading as flat haze. */
+  --background: oklch(0.97 0.007 305);
+  --foreground: oklch(0.23 0.03 305);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.23 0.03 305);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.23 0.03 305);
+  --primary: oklch(0.47 0.1 305);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.94 0.03 305);
+  --secondary-foreground: oklch(0.3 0.09 305);
+  --muted: oklch(0.955 0.02 305);
+  --muted-foreground: oklch(0.5 0.045 305);
+  --accent: oklch(0.89 0.06 305);
+  --accent-foreground: oklch(0.3 0.09 305);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.78 0.04 305);
+  --input: oklch(0.78 0.04 305);
+  --ring: oklch(0.5 0.1 305);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.18 0.03 305);
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-primary: oklch(0.5 0.1 305);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.28 0.05 305);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.5 0.1 305);
+
+  /* Brand accent - client-specified Indigo (#560591), replaces the
+     earlier warm brown. brand-600 is the exact client hex. */
+  --brand-50: #F7F0FB;
+  --brand-100: #ECDAF5;
+  --brand-200: #DAB4EC;
+  --brand-300: #C283DE;
+  --brand-400: #A34FCB;
+  --brand-500: #822AAE;
+  --brand-600: #560591;
+  --brand-700: #450475;
+  --brand-800: #350359;
+  --brand-900: #260240;
+  --brand-950: #170127;
+
+  /* Custom scrollbar (replaces the default browser scrollbar, which
+     reads especially badly over the dark theme). */
+  --scrollbar-thumb: oklch(0.6 0.07 305 / 45%);
+  --scrollbar-thumb-hover: oklch(0.5 0.09 305 / 65%);
+}
+
+.dark {
+  /* Dark theme is black-first, Indigo (the brand hue) used only as a
+     small accent (buttons, active nav state, focus rings, avatars still
+     use the fixed --brand-* scale directly) - every neutral surface here
+     shares the brand hue at low chroma, which reads as "black with
+     indigo touches" rather than "everything is purple". */
+  --background: oklch(0.13 0.004 305);
+  --foreground: oklch(0.96 0.004 305);
+  --card: oklch(0.18 0.006 305);
+  --card-foreground: oklch(0.96 0.004 305);
+  --popover: oklch(0.18 0.006 305);
+  --popover-foreground: oklch(0.96 0.004 305);
+  /* Richer chroma than the rest of the dark palette on purpose - this
+     is one of the few tokens whose whole job is to visibly read as
+     "indigo", not just a dark neutral with a faint tint. */
+  --primary: oklch(0.68 0.17 305);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.22 0.008 305);
+  --secondary-foreground: oklch(0.96 0.004 305);
+  --muted: oklch(0.22 0.008 305);
+  --muted-foreground: oklch(0.66 0.012 305);
+  --accent: oklch(0.27 0.025 305);
+  --accent-foreground: oklch(0.96 0.004 305);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 28%);
+  --input: oklch(1 0 0 / 24%);
+  --ring: oklch(0.6 0.16 305);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.13 0.004 305);
+  --sidebar-foreground: oklch(0.96 0.004 305);
+  --sidebar-primary: oklch(0.6 0.1 305);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.22 0.012 305);
+  --sidebar-accent-foreground: oklch(0.96 0.004 305);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+
+  --scrollbar-thumb: oklch(0.5 0.04 305 / 50%);
+  --scrollbar-thumb-hover: oklch(0.65 0.07 305 / 65%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+
+    /* Chrome/Edge/Safari paint autofilled fields with their own yellow
+       tint (a UA style, not ours) that ignores our background classes
+       entirely. Force it back to our actual input background instead,
+       in both themes, with a long transition delay so it can't even
+       flash yellow for a frame before this applies. */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    input:-webkit-autofill:active,
+    textarea:-webkit-autofill,
+    textarea:-webkit-autofill:hover,
+    textarea:-webkit-autofill:focus {
+      -webkit-text-fill-color: var(--foreground);
+      -webkit-box-shadow: 0 0 0px 1000px var(--card) inset;
+      box-shadow: 0 0 0px 1000px var(--card) inset;
+      transition: background-color 9999s ease-in-out 0s;
+      caret-color: var(--foreground);
+    }
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* Tailwind's Preflight reset sets cursor:default on <button>, which is
+     why buttons stopped looking clickable. Restore a pointer cursor on
+     every interactive element, portal-wide. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select,
+  summary,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Custom scrollbar, themed to match the brand palette instead of the
+   browser's default (which looked out of place, especially in dark mode).
+   Firefox: */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Chromium/WebKit: */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Urdu / RTL: scoped locally to whichever screen sets dir="rtl" on its own
+   root element (currently just LoginScreen - see LoginProvider.tsx and
+   LoginScreen.tsx), not on <html>/<body> globally, so the rest of the
+   portal's (not-yet-RTL-aware) layouts never get mirrored. font-family is
+   inherited, so setting it on the dir="rtl" element covers its whole
+   subtree. The Nastaliq font only covers Arabic-script glyphs, so plain
+   Latin text (numbers, untranslated labels) falls through to the
+   sans-serif fallback automatically - nothing extra needed for
+   mixed-script lines. */
+[dir="rtl"] {
+  font-family: var(--font-urdu), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Toast notifications (ToastProvider.tsx) - simple fade+slide entrance,
+   no animation library needed. */
+@keyframes toast-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.toast-pop {
+  animation: toast-pop-in 180ms ease-out;
+}
