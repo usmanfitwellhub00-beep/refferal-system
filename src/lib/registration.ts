@@ -93,6 +93,12 @@ export async function registerUserInDb(
   if (!input.ref || !input.wing) {
     throw new RegistrationError("A referral link is required to register.");
   }
+  // Narrowed once, here - a plain local const's narrowing survives into
+  // the nested withTransaction() closure below; input.ref/input.wing's
+  // own narrowing would not (TS only tracks object-property narrowing
+  // within the same function scope).
+  const ref = input.ref;
+  const wing = input.wing;
 
   const session = await mongoose.startSession();
   let newUserId = "";
@@ -101,7 +107,7 @@ export async function registerUserInDb(
   try {
     await session.withTransaction(async () => {
       const link = await ReferralLink.findOne(
-        { owner_id: input.ref, wing: input.wing },
+        { owner_id: ref, wing },
         null,
         { session }
       );
@@ -117,7 +123,7 @@ export async function registerUserInDb(
       }
 
       const parentNode = await BinaryTreeNode.findOne(
-        { user_id: input.ref },
+        { user_id: ref },
         null,
         { session }
       );
@@ -125,8 +131,7 @@ export async function registerUserInDb(
         throw new RegistrationError("This referral link is not active yet.");
       }
 
-      const parentId = new mongoose.Types.ObjectId(input.ref);
-      const wing = input.wing;
+      const parentId = new mongoose.Types.ObjectId(ref);
       const depthLevel = parentNode.depth_level + 1;
 
       // The member's referral code/login credential is generated right

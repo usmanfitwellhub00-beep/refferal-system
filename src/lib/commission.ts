@@ -115,11 +115,11 @@ export async function processPairCommissions(
 
     // Move up: this ancestor's own wing (its side under ITS parent) is the
     // side the next ancestor up should count the new node against.
-    const ancestorNode = await BinaryTreeNode.findOne(
+    const ancestorNode = (await BinaryTreeNode.findOne(
       { user_id: ancestorId },
       null,
       { session }
-    );
+    )) as { wing?: string | null; parent_id?: mongoose.Types.ObjectId | null } | null;
     if (!ancestorNode) break;
     side = (ancestorNode.wing as WingSide) ?? side;
     ancestorId = ancestorNode.parent_id ?? null;

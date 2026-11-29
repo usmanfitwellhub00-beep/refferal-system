@@ -62,7 +62,7 @@ export function AdminSidebar({
 
   async function copyEmail() {
     try {
-      await navigator.clipboard.writeText(profile.email);
+      await navigator.clipboard.writeText(profile.email ?? "");
       setCopiedEmail(true);
       toast.info(t("toast.emailCopied"));
       setTimeout(() => setCopiedEmail(false), 1500);

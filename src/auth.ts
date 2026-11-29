@@ -95,7 +95,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.sub;
       }
       if (session.user && token.loginMode) {
-        session.user.loginMode = token.loginMode;
+        session.user.loginMode = token.loginMode as "code" | "credentials";
       }
       return session;
     },
