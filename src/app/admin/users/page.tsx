@@ -7,7 +7,6 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { cn, formatDateTime } from "@/lib/utils";
 import { ROLE_LABELS, ROLE_BADGE_CLASSES, STATUS_LABELS } from "@/lib/constants";
-import { UserRoleActions } from "@/components/admin/UserRoleActions";
 import { UserDetailsDialog } from "@/components/admin/UserDetailsDialog";
 import { SmPromotionActions } from "@/components/admin/SmPromotionActions";
 import { EditUserDialog } from "@/components/admin/EditUserDialog";
@@ -34,10 +33,9 @@ export default async function AdminUsersPage() {
   );
 
   const canCreateAdmin = me?.role === "owner";
-  const accountantExists = rows.some((row) => row.role === "accountant");
-  // Edit/delete are hidden for your own row, the owner's row, and (unless
-  // you're the owner) any other admin's row - mirrors the same tiering
-  // UserRoleActions already uses for promote/demote.
+  // Edit/delete (and now the role-management selects inside EditUserDialog)
+  // are hidden for your own row, the owner's row, and (unless you're the
+  // owner) any other admin's row.
   const canManage = (row: (typeof rows)[number]) =>
     row.id !== me?.id &&
     row.role !== "owner" &&
@@ -115,18 +113,12 @@ export default async function AdminUsersPage() {
                       roughly one line even with many accounts in the
                       table. */}
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    {canManage(row) && <EditUserDialog profile={row} compact />}
+                    {canManage(row) && (
+                      <EditUserDialog profile={row} canCreateAdmin={canCreateAdmin} compact />
+                    )}
                     {canManage(row) && row.sm_promotion_requested && (
                       <SmPromotionActions userId={row.id} compact />
                     )}
-                    <UserRoleActions
-                      userId={row.id}
-                      role={row.role}
-                      isSelf={row.id === me?.id}
-                      viewerRole={me?.role ?? "user"}
-                      accountantExists={accountantExists}
-                      compact
-                    />
                     {canManage(row) && (
                       <DeleteUserButton userId={row.id} fullName={row.full_name} compact />
                     )}

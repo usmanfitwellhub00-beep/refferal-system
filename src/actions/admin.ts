@@ -31,95 +31,88 @@ const STAFF_ROLE_LABELS: Record<string, string> = {
   admin: "admin",
 };
 
-// Mirrors promote_to_accountant() from
-// supabase/migrations/0004_staff_management.sql / 0005_owner_role.sql
-// (owner gains the same power as admin here). Only one accountant at a
-// time: promoting someone new automatically demotes whoever currently
-// holds it.
-export async function promoteToAccountantAction(userId: string): Promise<RpcActionState> {
+export interface UpdateEmployeeRoleState {
+  error?: string;
+  success?: string;
+  // Only set the FIRST time an account becomes an employee (role was
+  // "user" going in) - a chain-only account's password_hash is just an
+  // unused placeholder (see createPersonAction), so there was never a
+  // real password to sign in with as staff. Every person already has a
+  // phone number from "Add person", so phone + this password works even
+  // with no email on file. Mirrors regeneratePasswordAction below.
+  password?: string;
+}
+
+// Lets an admin/owner change ANY existing account's employee role at any
+// time - assign one, change between roles, or unassign back to a plain
+// member - replacing the old one-way "promote once, demote once" button
+// set (promoteToAccountantAction/demoteAccountantAction/
+// promoteToAdminAction/demoteAdminAction), which could never reach "hr"
+// at all once past the initial sign-up, and could never move directly
+// between two employee roles. Same self/owner/admin tiering as those did,
+// plus the same single-accountant-at-a-time rule.
+export async function updateEmployeeRoleAction(
+  userId: string,
+  newRoleRaw: string
+): Promise<UpdateEmployeeRoleState> {
   const { profile: me } = await getSessionProfile();
   if (!me || (me.role !== "admin" && me.role !== "owner")) {
-    return { error: "Only an admin or the owner can promote a user to accountant." };
+    return { error: "Only an admin or the owner can change employee roles." };
+  }
+
+  const newRole = (newRoleRaw === "none" ? "user" : newRoleRaw) as UserRole;
+  if (!["user", "accountant", "hr", "admin"].includes(newRole)) {
+    return { error: "Choose a valid role." };
+  }
+  if (newRole === "admin" && me.role !== "owner") {
+    return { error: "Only the owner can assign the admin role." };
   }
 
   await connectToDatabase();
   const target = await Profile.findById(userId);
   if (!target) return { error: "User not found." };
-  if (target.role !== "user" && target.role !== "accountant") {
-    return { error: "Only a regular member can be promoted to accountant." };
+  if (target._id.toString() === me.id) {
+    return { error: "You can't change your own role from here." };
+  }
+  if (target.role === "owner") {
+    return { error: "The owner's role can't be changed." };
+  }
+  if (target.role === "admin" && me.role !== "owner") {
+    return { error: "Only the owner can change another admin's role." };
+  }
+  if (target.role === newRole) {
+    return { error: `${target.full_name} already has that role.` };
   }
 
-  // Only one accountant at a time, enforced here (not just hidden in the
-  // UI) - demoting the current one and promoting someone new used to
-  // happen in the same click, which was confusing (the outgoing
-  // accountant's removal wasn't its own visible, confirmed step). Now
-  // the admin has to demote the current accountant first, then promote
-  // the new one as a separate, deliberate action.
-  const existingAccountant = await Profile.findOne({ role: "accountant", _id: { $ne: userId } });
-  if (existingAccountant) {
-    return {
-      error: `${existingAccountant.full_name} is already the accountant. Demote them first, then promote this member.`,
-    };
+  if (newRole === "accountant") {
+    const existingAccountant = await Profile.findOne({ role: "accountant", _id: { $ne: userId } });
+    if (existingAccountant) {
+      return {
+        error: `${existingAccountant.full_name} is already the accountant. Change them first, then assign this member.`,
+      };
+    }
   }
 
-  await Profile.updateOne({ _id: userId }, { $set: { role: "accountant" } });
+  const wasEmployee = target.role !== "user";
+  target.role = newRole;
+
+  let password: string | undefined;
+  if (newRole !== "user" && !wasEmployee) {
+    password = generateRandomPassword();
+    target.password_hash = await bcrypt.hash(password, 10);
+  }
+
+  await target.save();
 
   revalidatePath("/admin/users");
   revalidatePath("/admin");
-  return {};
-}
-
-export async function demoteAccountantAction(userId: string): Promise<RpcActionState> {
-  const { profile: me } = await getSessionProfile();
-  if (!me || (me.role !== "admin" && me.role !== "owner")) {
-    return { error: "Only an admin or the owner can demote an accountant." };
-  }
-
-  await connectToDatabase();
-  await Profile.updateOne(
-    { _id: userId, role: "accountant" },
-    { $set: { role: "user" } }
-  );
-
-  revalidatePath("/admin/users");
-  revalidatePath("/admin");
-  return {};
-}
-
-// Owner-only: manage the admin tier itself. Admin is under the owner, so
-// only the owner can create or remove admins.
-export async function promoteToAdminAction(userId: string): Promise<RpcActionState> {
-  const { profile: me } = await getSessionProfile();
-  if (!me || me.role !== "owner") {
-    return { error: "Only the owner can promote a user to admin." };
-  }
-
-  await connectToDatabase();
-  const target = await Profile.findById(userId);
-  if (!target) return { error: "User not found." };
-  if (target.role !== "user") {
-    return { error: "Only a regular member can be promoted to admin." };
-  }
-
-  await Profile.updateOne({ _id: userId }, { $set: { role: "admin" } });
-
-  revalidatePath("/admin/users");
-  revalidatePath("/admin");
-  return {};
-}
-
-export async function demoteAdminAction(userId: string): Promise<RpcActionState> {
-  const { profile: me } = await getSessionProfile();
-  if (!me || me.role !== "owner") {
-    return { error: "Only the owner can demote an admin." };
-  }
-
-  await connectToDatabase();
-  await Profile.updateOne({ _id: userId, role: "admin" }, { $set: { role: "user" } });
-
-  revalidatePath("/admin/users");
-  revalidatePath("/admin");
-  return {};
+  return {
+    success:
+      newRole === "user"
+        ? `${target.full_name} is no longer an employee.`
+        : `${target.full_name} is now ${STAFF_ROLE_LABELS[newRole] ?? newRole}.`,
+    password,
+  };
 }
 
 
@@ -668,4 +661,140 @@ export async function rejectSmPromotionAction(userId: string): Promise<RpcAction
 
   revalidatePath("/admin/users");
   return {};
+}
+
+export interface UpdateChainRoleState {
+  error?: string;
+  success?: string;
+  // Only set when a BRAND NEW chain root is created for someone who had
+  // none - see the "else" branch below. A flip between an existing GM
+  // and Sale Manager, or an unassign, keeps their current login code
+  // unchanged, so nothing new is returned in those cases.
+  code?: string;
+}
+
+// Lets an admin/owner change ANY existing account's GM/Sale Manager
+// status at any time, separate from their employee role - assign one,
+// flip between the two, or unassign back to neither - not just once, at
+// creation time, via "Add person". Mutually exclusive, same as
+// everywhere else (see Profile.ts). Guards against the one case this
+// can't safely do: converting an existing DOWNLINE member (already
+// placed under someone else, depth_level > 0) into a GM/Sale Manager -
+// that would require restructuring their existing position, which this
+// never does. A tree ROOT (already GM/SM) or a staff-only account with
+// no chain position yet is always safe to convert.
+export async function updateChainRoleAction(
+  userId: string,
+  newChainRoleRaw: string
+): Promise<UpdateChainRoleState> {
+  const { profile: me } = await getSessionProfile();
+  if (!me || (me.role !== "admin" && me.role !== "owner")) {
+    return { error: "Only an admin or the owner can change this." };
+  }
+  if (!["none", "gm", "sm"].includes(newChainRoleRaw)) {
+    return { error: "Choose a valid option." };
+  }
+
+  await connectToDatabase();
+  const target = await Profile.findById(userId);
+  if (!target) return { error: "User not found." };
+  if (target._id.toString() === me.id) {
+    return { error: "You can't change your own GM/Sale Manager status from here." };
+  }
+  if (target.role === "owner") {
+    return { error: "The owner's status can't be changed." };
+  }
+  if (target.role === "admin" && me.role !== "owner") {
+    return { error: "Only the owner can change another admin's status." };
+  }
+
+  const wantGm = newChainRoleRaw === "gm";
+  const wantSm = newChainRoleRaw === "sm";
+
+  if (!wantGm && !wantSm) {
+    await Profile.updateOne({ _id: userId }, { $set: { is_gm: false, is_sm: false } });
+    revalidatePath("/admin/users");
+    return { success: `${target.full_name} is no longer a GM or Sale Manager.` };
+  }
+
+  const existingNode = await BinaryTreeNode.findOne({ user_id: userId });
+  if (existingNode && (existingNode.parent_id || (existingNode.depth_level as number) > 0)) {
+    return {
+      error: `${target.full_name} already has a position in someone else's network and can't be made a GM or Sale Manager.`,
+    };
+  }
+
+  let generatedCode: string | undefined;
+
+  if (existingNode) {
+    // Already a root (was GM or SM before) - just flip the flag, nothing
+    // else about their tree/wallet/links needs to change.
+    if (!target.referral_code) {
+      generatedCode = makeReferralCode(target._id.toString());
+      await Profile.updateOne(
+        { _id: userId },
+        { $set: { is_gm: wantGm, is_sm: wantSm, referral_code: generatedCode } }
+      );
+    } else {
+      await Profile.updateOne({ _id: userId }, { $set: { is_gm: wantGm, is_sm: wantSm } });
+    }
+  } else {
+    // Brand new chain root for an account that never had one - same
+    // mechanics as createPersonAction's chain branch.
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const fresh = await Profile.findById(userId, null, { session });
+        if (!fresh) throw new Error("User not found.");
+
+        if (!fresh.referral_code) {
+          generatedCode = makeReferralCode(fresh._id.toString());
+          fresh.referral_code = generatedCode;
+        }
+        fresh.is_gm = wantGm;
+        fresh.is_sm = wantSm;
+        await fresh.save({ session });
+
+        await BinaryTreeNode.create(
+          [{ user_id: fresh._id, parent_id: null, wing: null, depth_level: 0 }],
+          { session, ordered: true }
+        );
+
+        if (fresh.status === "active") {
+          // Upsert, not create - unlike createPersonAction's brand-new
+          // profile, this account may already be active with an existing
+          // wallet (e.g. a staff account made active at creation) - the
+          // welcome bonus only applies the FIRST time a wallet is opened
+          // for them ($setOnInsert), never on top of an existing balance.
+          await Wallet.updateOne(
+            { user_id: fresh._id },
+            { $setOnInsert: { main_balance: 1000, withdrawable_balance: 0, total_earned: 1000 } },
+            { upsert: true, session }
+          );
+
+          const linkExpiresAt = new Date(Date.now() + REFERRAL_LINK_LIFETIME_MS);
+          await ReferralLink.updateOne(
+            { owner_id: fresh._id, wing: "left" },
+            { $setOnInsert: { uses_count: 0, is_expired: false, expires_at: linkExpiresAt } },
+            { upsert: true, session }
+          );
+          await ReferralLink.updateOne(
+            { owner_id: fresh._id, wing: "right" },
+            { $setOnInsert: { uses_count: 0, is_expired: false, expires_at: linkExpiresAt } },
+            { upsert: true, session }
+          );
+        }
+      });
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Could not update this person." };
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  revalidatePath("/admin/users");
+  return {
+    success: `${target.full_name} is now a ${wantGm ? "GM" : "Sale Manager"}.`,
+    code: generatedCode,
+  };
 }

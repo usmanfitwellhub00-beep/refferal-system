@@ -9,6 +9,8 @@ import { Field, Input, Label } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { UpdatePasswordButton } from "@/components/admin/UpdatePasswordButton";
+import { EmployeeRoleSelect } from "@/components/admin/EmployeeRoleSelect";
+import { ChainRoleSelect } from "@/components/admin/ChainRoleSelect";
 import { useToast } from "@/components/providers/ToastProvider";
 import { cx } from "@/lib/utils";
 import type { Profile } from "@/types/database.types";
@@ -17,16 +19,20 @@ const initialState: ActionState = {};
 
 // Admin/owner edit for any existing member, GM, or staff account - full
 // name, contact, location, CNIC and profile picture, the same fields
-// collected on "Add person". Pre-filled from the current profile.
-// Deliberately does NOT touch role or is_gm status (UserRoleActions owns
-// those) or password - UpdatePasswordButton below handles that
-// separately, since a password can only ever be regenerated, not edited
-// in place (only its hash is stored).
+// collected on "Add person", plus a Role management section
+// (EmployeeRoleSelect/ChainRoleSelect below) that can change the
+// account's employee role and GM/Sale Manager status at any time, not
+// just at creation. Each of those applies immediately on its own, same
+// as UpdatePasswordButton - none of the three are part of this form's
+// own submit (a password can only ever be regenerated, not edited in
+// place, since only its hash is stored).
 export function EditUserDialog({
   profile,
+  canCreateAdmin,
   compact,
 }: {
   profile: Profile;
+  canCreateAdmin: boolean;
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -80,8 +86,8 @@ export function EditUserDialog({
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">Edit {profile.full_name}</h3>
                   <p className="text-xs text-muted-foreground">
-                    Fixes this account&apos;s details - role and GM status aren&apos;t changed
-                    from here.
+                    Fixes this account&apos;s details - the Role management section below also
+                    covers employee role and GM/Sale Manager status.
                   </p>
                 </div>
               </div>
@@ -297,6 +303,26 @@ export function EditUserDialog({
                         onChange={(e) => setProfilePicName(e.target.files?.[0]?.name ?? null)}
                       />
                     </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                    Role management
+                  </h4>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <EmployeeRoleSelect
+                      userId={profile.id}
+                      fullName={profile.full_name}
+                      currentRole={profile.role}
+                      canCreateAdmin={canCreateAdmin}
+                    />
+                    <ChainRoleSelect
+                      userId={profile.id}
+                      fullName={profile.full_name}
+                      isGm={profile.is_gm}
+                      isSm={profile.is_sm}
+                    />
                   </div>
                 </div>
               </div>
