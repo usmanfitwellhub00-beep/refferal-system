@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { useActionState, useEffect, useState } from "react";
-import { Check, Copy, UserPlus, Upload, User, X, Crown } from "lucide-react";
+import { Check, Copy, UserPlus, Upload, User, X, Crown, Sparkles } from "lucide-react";
 import { createPersonAction } from "@/actions/admin";
 import type { ActionState } from "@/actions/auth";
 import { Field, Input, Label } from "@/components/ui/Input";
@@ -31,7 +31,10 @@ export function AddPersonDialog({ canCreateAdmin }: { canCreateAdmin: boolean })
   const [profilePicName, setProfilePicName] = useState<string | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
   const [employeeRole, setEmployeeRole] = useState("");
-  const [makeGm, setMakeGm] = useState(true);
+  // Mutually exclusive - a person is never both a GM and a Sale Manager
+  // at once (see Profile.ts/is_gm, is_sm), so this is a single 3-way
+  // choice rather than two independent checkboxes.
+  const [chainRole, setChainRole] = useState<"none" | "gm" | "sm">("gm");
   const isEmployee = employeeRole !== "";
   const guardianLabel =
     gender === "female"
@@ -301,26 +304,63 @@ export function AddPersonDialog({ canCreateAdmin }: { canCreateAdmin: boolean })
                       />
                     </Field>
 
-                    <div className="flex items-end">
-                      <label className="flex w-full items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-                        <input
-                          type="checkbox"
-                          name="make_gm"
-                          checked={makeGm}
-                          onChange={(e) => setMakeGm(e.target.checked)}
-                          className="mt-0.5 h-3.5 w-3.5 rounded border-border"
-                        />
-                        <span className="flex items-center gap-1.5">
+                    <div>
+                      <input type="hidden" name="chain_role" value={chainRole} />
+                      <Label>Chain role</Label>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setChainRole("none")}
+                          aria-pressed={chainRole === "none"}
+                          className={cx(
+                            "flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-xs font-medium transition-colors",
+                            chainRole === "none"
+                              ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200"
+                              : "border-border bg-card text-muted-foreground hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-700"
+                          )}
+                        >
+                          None
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setChainRole("gm")}
+                          aria-pressed={chainRole === "gm"}
+                          className={cx(
+                            "flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-xs font-medium transition-colors",
+                            chainRole === "gm"
+                              ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200"
+                              : "border-border bg-card text-muted-foreground hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-700"
+                          )}
+                        >
                           <Crown size={13} className="shrink-0 text-amber-600" />
-                          Also make this person a GM (own chain - tree root, wallet and referral
-                          links)
-                        </span>
-                      </label>
+                          GM
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setChainRole("sm")}
+                          aria-pressed={chainRole === "sm"}
+                          className={cx(
+                            "flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-xs font-medium transition-colors",
+                            chainRole === "sm"
+                              ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200"
+                              : "border-border bg-card text-muted-foreground hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-700"
+                          )}
+                        >
+                          <Sparkles size={13} className="shrink-0 text-violet-600" />
+                          Sale Manager
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        GM or Sale Manager gets their own chain (tree root, wallet, referral
+                        links) - never both at once. A chain-only person (not also an employee)
+                        must pay the standard deposit and be approved before their dashboard
+                        opens, same as any other member.
+                      </p>
                     </div>
                   </div>
-                  {!isEmployee && !makeGm && (
+                  {!isEmployee && chainRole === "none" && (
                     <p className="mt-2 text-xs text-red-600">
-                      Pick an employee role, check "Make this person a GM", or both.
+                      Pick an employee role, or a chain role (GM / Sale Manager).
                     </p>
                   )}
                 </div>

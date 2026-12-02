@@ -2,13 +2,19 @@ import { PAYMENT_ACCOUNTS, SIGNUP_DEPOSIT_AMOUNT } from "@/lib/constants";
 import { formatPKR } from "@/lib/utils";
 import type { PaymentMethod } from "@/types/database.types";
 
-export function PaymentInstructions({ method }: { method: PaymentMethod }) {
+export function PaymentInstructions({
+  method,
+  amount = SIGNUP_DEPOSIT_AMOUNT,
+}: {
+  method: PaymentMethod;
+  amount?: number;
+}) {
   const account = PAYMENT_ACCOUNTS[method];
 
   return (
     <div className="rounded-md bg-slate-50 p-4 text-sm text-slate-700">
       <p className="mb-3">
-        Send <span className="font-semibold">{formatPKR(SIGNUP_DEPOSIT_AMOUNT)}</span> to
+        Send <span className="font-semibold">{formatPKR(amount)}</span> to
         the account below via {account.label}, then upload your receipt or
         transaction ID for verification.
       </p>

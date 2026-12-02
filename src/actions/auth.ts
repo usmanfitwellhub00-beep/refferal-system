@@ -15,10 +15,10 @@ import { registerUserInDb, RegistrationError } from "@/lib/registration";
 export interface ActionState {
   error?: string;
   success?: string;
-  // Set only by createRootMemberAction - the GM's auto-generated login
-  // code, kept separate from the success prose so the UI can show it in
-  // its own prominent, copyable box instead of parsing it out of a
-  // sentence.
+  // Set only by createPersonAction when it creates a GM or Sale Manager -
+  // their auto-generated login code, kept separate from the success
+  // prose so the UI can show it in its own prominent, copyable box
+  // instead of parsing it out of a sentence.
   code?: string;
 }
 

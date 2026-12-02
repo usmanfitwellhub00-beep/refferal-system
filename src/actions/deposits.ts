@@ -17,9 +17,9 @@ export async function submitDeposit(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const { userId } = await getSessionProfile();
+  const { userId, profile } = await getSessionProfile();
 
-  if (!userId) {
+  if (!userId || !profile) {
     redirect("/login");
   }
 
@@ -28,6 +28,44 @@ export async function submitDeposit(
   const accountNumber = String(formData.get("account_number") ?? "").trim();
   const trxId = String(formData.get("trx_id") ?? "").trim();
   const file = formData.get("receipt") as File | null;
+  const rawAmount = Number(formData.get("amount"));
+
+  // Role (and how many seats it buys) is never decided by how much
+  // someone chooses to type into this field - that's the client's
+  // explicit rule (see src/actions/accountant.ts's approveDepositAction,
+  // which only grants seats when is_sm was ALREADY true beforehand).
+  // Three cases here:
+  let amount: number;
+  if (profile.sm_promotion_max_amount) {
+    // A GM whose promotion to Sale Manager was just approved (see
+    // approveSmPromotionAction in src/actions/admin.ts) - capped
+    // server-side so the seats this buys can never push their own GM
+    // tree past the 16-level commission ceiling (src/lib/smCapacity.ts).
+    // Never trust the client's own max-amount display for this.
+    if (!Number.isFinite(rawAmount) || rawAmount < SIGNUP_DEPOSIT_AMOUNT) {
+      return { error: `Enter an amount of at least ${SIGNUP_DEPOSIT_AMOUNT}.` };
+    }
+    if (rawAmount > profile.sm_promotion_max_amount) {
+      return {
+        error: `You can pay at most ${profile.sm_promotion_max_amount} for your current position.`,
+      };
+    }
+    amount = Math.round(rawAmount);
+  } else if (profile.is_sm) {
+    // Already a Sale Manager (set directly by an admin) paying their own
+    // first deposit - paying more than the standard amount buys extra
+    // seats right away, same formula as a later dashboard top-up.
+    amount =
+      Number.isFinite(rawAmount) && rawAmount >= SIGNUP_DEPOSIT_AMOUNT
+        ? Math.round(rawAmount)
+        : SIGNUP_DEPOSIT_AMOUNT;
+  } else {
+    // A plain member or a GM (not SM): always exactly the standard
+    // deposit - this used to let anyone opt into paying more to become
+    // a Sale Manager on the spot, which is exactly the "role inferred
+    // from payment amount" loophole the client asked to close.
+    amount = SIGNUP_DEPOSIT_AMOUNT;
+  }
 
   if (paymentMethod !== "easypaisa" && paymentMethod !== "jazzcash") {
     return { error: "Choose the method you sent the deposit from." };
@@ -71,7 +109,7 @@ export async function submitDeposit(
 
   await Deposit.create({
     user_id: userId,
-    amount: SIGNUP_DEPOSIT_AMOUNT,
+    amount,
     receipt_proof_url: receiptUrl,
     trx_id: trxId,
     status: "pending",

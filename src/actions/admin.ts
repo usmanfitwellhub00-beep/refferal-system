@@ -10,6 +10,7 @@ import { Wallet } from "@/models/Wallet";
 import { ReferralLink } from "@/models/ReferralLink";
 import { getSessionProfile } from "@/lib/auth";
 import { makeReferralCode, REFERRAL_LINK_LIFETIME_MS } from "@/lib/referralLinks";
+import { maxLifetimeSmAmount } from "@/lib/smCapacity";
 import { uploadProfilePic, deleteCloudinaryAsset } from "@/lib/cloudinary";
 import { Deposit } from "@/models/Deposit";
 import { CommissionLog } from "@/models/CommissionLog";
@@ -122,183 +123,8 @@ export async function demoteAdminAction(userId: string): Promise<RpcActionState>
 }
 
 
-// Admin-created staff accounts: this is now the ONLY way accountant/HR/admin
-// accounts get created - there is no public signup path for staff any more.
-// Role is just whatever the admin picks from the dropdown below; it's never
-// inferred from the person's name, email, or anything else about them.
-export async function createStaffAccountAction(
-  _prevState: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { profile: me } = await getSessionProfile();
-  if (!me || (me.role !== "admin" && me.role !== "owner")) {
-    return { error: "Only an admin or the owner can add employee accounts." };
-  }
 
-  const fullName = String(formData.get("full_name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const whatsappNumber = String(formData.get("whatsapp_number") ?? "").trim();
-  const genderRaw = String(formData.get("gender") ?? "").trim();
-  const gender = (genderRaw || null) as Gender | null;
-  const guardianName = String(formData.get("guardian_name") ?? "").trim();
-  const city = String(formData.get("city") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
-  const profilePicFile = formData.get("profile_pic") as File | null;
-  const cnic = String(formData.get("cnic") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-  const role = String(formData.get("role") ?? "") as UserRole;
-  // An employee can also be a GM - a staff role and GM status are
-  // independent of each other, and more than one GM can exist at once.
-  const makeGm = formData.get("make_gm") === "on";
-
-  if (!fullName || !email || !password) {
-    return { error: "Fill in every field." };
-  }
-  if (!EMAIL_RE.test(email)) {
-    return { error: "Enter a valid email address." };
-  }
-  if (phone && !PHONE_RE.test(phone)) {
-    return { error: "Phone must be 11 digits, e.g. 03001234567." };
-  }
-  if (whatsappNumber && !PHONE_RE.test(whatsappNumber)) {
-    return { error: "WhatsApp number must be 11 digits, e.g. 03001234567." };
-  }
-  if (gender && gender !== "male" && gender !== "female") {
-    return { error: "Select a valid gender, or leave it blank." };
-  }
-  if (cnic && !CNIC_RE.test(cnic)) {
-    return { error: "CNIC must be in the format 12345-1234567-1, or left blank." };
-  }
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
-  }
-
-  // A plain admin can create accountants/HR, but only the owner can create
-  // another admin - mirrors promoteToAdminAction's owner-only rule above.
-  const assignableRoles: UserRole[] =
-    me.role === "owner" ? ["accountant", "hr", "admin"] : ["accountant", "hr"];
-  if (!assignableRoles.includes(role)) {
-    return { error: "Choose a valid role." };
-  }
-
-  await connectToDatabase();
-  if (await Profile.exists({ email })) {
-    return { error: "An account with this email already exists." };
-  }
-  if (phone && (await Profile.exists({ phone }))) {
-    return { error: "An account with this phone number already exists." };
-  }
-  if (cnic && (await Profile.exists({ cnic }))) {
-    return { error: "An account with this CNIC already exists." };
-  }
-
-  let profilePicUrl: string | null = null;
-  if (profilePicFile && profilePicFile.size > 0) {
-    if (profilePicFile.size > MAX_PROFILE_PIC_BYTES) {
-      return { error: "Profile picture must be under 5MB." };
-    }
-    try {
-      const buffer = Buffer.from(await profilePicFile.arrayBuffer());
-      profilePicUrl = await uploadProfilePic(buffer, `${Date.now()}-${Math.random()}`);
-    } catch (err) {
-      return {
-        error: `Profile picture upload failed: ${err instanceof Error ? err.message : "unknown error"}`,
-      };
-    }
-  }
-
-  const passwordHash = await bcrypt.hash(password, 10);
-
-  // Every field below Account details is optional for a staff account
-  // (it skips the public, paid registration flow entirely - see
-  // Profile.ts), so each one is only included when actually filled in.
-  const optionalFields = {
-    ...(whatsappNumber ? { whatsapp_number: whatsappNumber } : {}),
-    ...(gender ? { gender } : {}),
-    ...(guardianName ? { guardian_name: guardianName } : {}),
-    ...(city ? { city } : {}),
-    ...(address ? { address } : {}),
-    ...(cnic ? { cnic } : {}),
-    ...(profilePicUrl ? { profile_pic_url: profilePicUrl } : {}),
-  };
-
-  if (!makeGm) {
-    await Profile.create({
-      full_name: fullName,
-      email,
-      phone: phone || null,
-      password_hash: passwordHash,
-      role,
-      status: "active",
-      ...optionalFields,
-    });
-
-    revalidatePath("/admin/users");
-    revalidatePath("/admin");
-    return { success: `${fullName} was added as ${STAFF_ROLE_LABELS[role] ?? role}.` };
-  }
-
-  // Also make them a GM: on top of their staff role and normal email +
-  // password login, give them their own chain to run - a tree root,
-  // wallet, referral code and links, same as the dedicated "Add GM" flow.
-  const gmSession = await mongoose.startSession();
-  try {
-    await gmSession.withTransaction(async () => {
-      const [profile] = await Profile.create(
-        [
-          {
-            full_name: fullName,
-            email,
-            phone: phone || null,
-            password_hash: passwordHash,
-            role,
-            status: "active",
-            is_gm: true,
-            ...optionalFields,
-          },
-        ],
-        { session: gmSession, ordered: true }
-      );
-
-      profile.referral_code = makeReferralCode(profile._id.toString());
-      await profile.save({ session: gmSession });
-
-      await BinaryTreeNode.create(
-        [{ user_id: profile._id, parent_id: null, wing: null, depth_level: 0 }],
-        { session: gmSession, ordered: true }
-      );
-
-      await Wallet.create(
-        [{ user_id: profile._id, main_balance: 1000, withdrawable_balance: 0, total_earned: 1000 }],
-        { session: gmSession, ordered: true }
-      );
-
-      const linkExpiresAt = new Date(Date.now() + REFERRAL_LINK_LIFETIME_MS);
-      await ReferralLink.create(
-        [
-          { owner_id: profile._id, wing: "left", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-          { owner_id: profile._id, wing: "right", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-        ],
-        { session: gmSession, ordered: true }
-      );
-    });
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Could not add the employee." };
-  } finally {
-    await gmSession.endSession();
-  }
-
-  revalidatePath("/admin/users");
-  revalidatePath("/admin");
-  return {
-    success: `${fullName} was added as ${STAFF_ROLE_LABELS[role] ?? role} and GM. They sign in with their email and password as usual.`,
-  };
-}
-
-
-// Replaces createStaffAccountAction + createRootMemberAction as the single
-// entry point behind "Add person": every person gets the same full set of
+// The single entry point behind "Add person": every person gets the same full set of
 // fields, and the Role management section decides what they become -
 // an employee role (accountant/HR/admin), a GM (its own chain - tree
 // root, wallet, referral code and links), or both at once. At least one
@@ -330,10 +156,17 @@ export async function createPersonAction(
   const employeeRoleRaw = String(formData.get("employee_role") ?? "").trim();
   const isEmployee = employeeRoleRaw !== "";
   const employeeRole = employeeRoleRaw as UserRole;
-  const makeGm = formData.get("make_gm") === "on";
+  // Single mutually-exclusive choice now, not two independent checkboxes -
+  // a person is never both at once (see Profile.ts/is_gm, is_sm). "none"
+  // is also valid here: a pure employee with no chain of their own.
+  const chainRole = String(formData.get("chain_role") ?? "none");
+  const makeGm = chainRole === "gm";
+  const makeSm = chainRole === "sm";
 
-  if (!isEmployee && !makeGm) {
-    return { error: "Pick an employee role, check \"Make this person a GM\", or both." };
+  if (!isEmployee && !makeGm && !makeSm) {
+    return {
+      error: 'Pick an employee role, "Make this person a GM", or "Make this person a Sale Manager".',
+    };
   }
   if (!fullName || !phone || !whatsappNumber || !gender || !city) {
     return { error: "Fill in every required field." };
@@ -354,9 +187,9 @@ export async function createPersonAction(
     return { error: "Enter a valid email address, or leave it blank." };
   }
 
-  // An employee role needs email + password (Employee login); a GM-only
-  // person has neither - they sign in with their auto-generated code
-  // instead (see src/auth.ts).
+  // An employee role needs email + password (Employee login); a chain-only
+  // (GM or SM) person has neither - they sign in with their
+  // auto-generated code instead (see src/auth.ts).
   const assignableRoles: UserRole[] =
     me.role === "owner" ? ["accountant", "hr", "admin"] : ["accountant", "hr"];
   if (isEmployee) {
@@ -399,10 +232,22 @@ export async function createPersonAction(
   const role: UserRole = isEmployee ? employeeRole : "user";
   const passwordHash = isEmployee
     ? await bcrypt.hash(password, 10)
-    // GM-only accounts have no employee login, so this is never checked
-    // against (see the CODE_RE branch in src/auth.ts) - just a
+    // Chain-only accounts have no employee login, so this is never
+    // checked against (see the CODE_RE branch in src/auth.ts) - just a
     // placeholder so the required schema field is satisfied.
     : await bcrypt.hash(`${Date.now()}-${Math.random()}`, 10);
+
+  // A staff employee who ALSO runs a chain already has their own employee
+  // login and bypasses the onboarding gate entirely (requireOnboarding/
+  // requireDashboardAccess only apply it to non-staff roles) - that
+  // combination keeps today's existing behavior (active immediately,
+  // wallet/links created right away) since there's no deposit flow they'd
+  // ever reach otherwise. A PURE chain account (role "user") is the new
+  // case: it must pay 1000 and be approved like any other member before
+  // its dashboard opens, exactly like the client asked for GM and Sale
+  // Manager alike.
+  const makesChain = makeGm || makeSm;
+  const gatedByPayment = makesChain && !isEmployee;
 
   const baseFields = {
     full_name: fullName,
@@ -417,13 +262,15 @@ export async function createPersonAction(
     ...(cnic ? { cnic } : {}),
     password_hash: passwordHash,
     role,
-    status: "active" as const,
+    status: (gatedByPayment ? "pending_payment" : "active") as "pending_payment" | "active",
     is_gm: makeGm,
+    is_sm: makeSm,
   };
 
   const roleLabel = isEmployee ? STAFF_ROLE_LABELS[role] ?? role : "";
+  const chainLabel = makeGm ? "GM" : makeSm ? "Sale Manager" : "";
 
-  if (!makeGm) {
+  if (!makesChain) {
     await Profile.create(baseFields);
     revalidatePath("/admin/users");
     revalidatePath("/admin");
@@ -446,19 +293,21 @@ export async function createPersonAction(
         { session, ordered: true }
       );
 
-      await Wallet.create(
-        [{ user_id: profile._id, main_balance: 1000, withdrawable_balance: 0, total_earned: 1000 }],
-        { session, ordered: true }
-      );
+      if (!gatedByPayment) {
+        await Wallet.create(
+          [{ user_id: profile._id, main_balance: 1000, withdrawable_balance: 0, total_earned: 1000 }],
+          { session, ordered: true }
+        );
 
-      const linkExpiresAt = new Date(Date.now() + REFERRAL_LINK_LIFETIME_MS);
-      await ReferralLink.create(
-        [
-          { owner_id: profile._id, wing: "left", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-          { owner_id: profile._id, wing: "right", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-        ],
-        { session, ordered: true }
-      );
+        const linkExpiresAt = new Date(Date.now() + REFERRAL_LINK_LIFETIME_MS);
+        await ReferralLink.create(
+          [
+            { owner_id: profile._id, wing: "left", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
+            { owner_id: profile._id, wing: "right", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
+          ],
+          { session, ordered: true }
+        );
+      }
     });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Could not add this person." };
@@ -468,168 +317,17 @@ export async function createPersonAction(
 
   revalidatePath("/admin/users");
   revalidatePath("/admin");
+
+  if (gatedByPayment) {
+    return {
+      success: `${fullName} was added as a ${chainLabel} - share their login code below. They still need to pay the 1000 deposit and have it approved before their dashboard opens.`,
+      code: generatedCode,
+    };
+  }
   return {
     success: isEmployee
-      ? `${fullName} was added as ${roleLabel} and GM - they sign in with their email + password as an employee, or with the code below as a GM.`
-      : `${fullName} was added as a GM - share their login code below so they can sign in.`,
-    code: generatedCode,
-  };
-}
-
-// The exception to "registration always requires a referral link": a GM,
-// who starts a brand-new chain with no referrer of their own. More than
-// one GM can exist at once - each "Add GM" call seeds an independent tree,
-// so several chains can grow side by side.
-//
-// Superseded by createPersonAction above (kept only so nothing else that
-// might still reference it breaks); the "Add GM" / "Add employee" UI now
-// calls createPersonAction via the single "Add person" dialog.
-export async function createRootMemberAction(
-  _prevState: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { profile: me } = await getSessionProfile();
-  if (!me || (me.role !== "admin" && me.role !== "owner")) {
-    return { error: "Only an admin or the owner can add a GM." };
-  }
-
-  await connectToDatabase();
-
-  const fullName = String(formData.get("full_name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const whatsappNumber = String(formData.get("whatsapp_number") ?? "").trim();
-  const gender = String(formData.get("gender") ?? "") as Gender;
-  const guardianName = String(formData.get("guardian_name") ?? "").trim();
-  const city = String(formData.get("city") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
-  const profilePicFile = formData.get("profile_pic") as File | null;
-  const cnic = String(formData.get("cnic") ?? "").trim();
-  // Optional - if the admin sets one, it replaces the auto-generated,
-  // code-derived password below so this GM can also (or instead) sign in
-  // via Employee login (email + password). Leave blank to keep the
-  // existing behavior: the login code doubles as the password.
-  const password = String(formData.get("password") ?? "");
-
-  if (!fullName || !phone || !whatsappNumber || !gender || !city) {
-    return { error: "Fill in every required field." };
-  }
-  if (email && !EMAIL_RE.test(email)) {
-    return { error: "Enter a valid email address, or leave it blank." };
-  }
-  if (password && password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
-  }
-  if (password && !email) {
-    return { error: "Add an email too - it's needed to sign in with the password." };
-  }
-  if (!PHONE_RE.test(phone)) {
-    return { error: "Phone must be 11 digits, e.g. 03001234567." };
-  }
-  if (!PHONE_RE.test(whatsappNumber)) {
-    return { error: "WhatsApp number must be 11 digits, e.g. 03001234567." };
-  }
-  if (gender !== "male" && gender !== "female") {
-    return { error: "Select a gender." };
-  }
-  if (cnic && !CNIC_RE.test(cnic)) {
-    return { error: "CNIC must be in the format 12345-1234567-1, or left blank." };
-  }
-  if (email && (await Profile.exists({ email }))) {
-    return { error: "An account with this email already exists." };
-  }
-  if (cnic && (await Profile.exists({ cnic }))) {
-    return { error: "An account with this CNIC already exists." };
-  }
-
-  let profilePicUrl: string | null = null;
-  if (profilePicFile && profilePicFile.size > 0) {
-    if (profilePicFile.size > MAX_PROFILE_PIC_BYTES) {
-      return { error: "Profile picture must be under 5MB." };
-    }
-    try {
-      const buffer = Buffer.from(await profilePicFile.arrayBuffer());
-      profilePicUrl = await uploadProfilePic(buffer, `${Date.now()}-${Math.random()}`);
-    } catch (err) {
-      return {
-        error: `Profile picture upload failed: ${err instanceof Error ? err.message : "unknown error"}`,
-      };
-    }
-  }
-
-  const session = await mongoose.startSession();
-  let generatedCode = "";
-
-  try {
-    await session.withTransaction(async () => {
-      // Placeholder password_hash - the real, code-derived one below can
-      // only be computed once the document exists and we know its _id.
-      const tempHash = await bcrypt.hash(`${Date.now()}-${Math.random()}`, 10);
-
-      const [profile] = await Profile.create(
-        [
-          {
-            full_name: fullName,
-            ...(email ? { email } : {}),
-            phone,
-            whatsapp_number: whatsappNumber,
-            gender,
-            ...(guardianName ? { guardian_name: guardianName } : {}),
-            ...(profilePicUrl ? { profile_pic_url: profilePicUrl } : {}),
-            city,
-            ...(address ? { address } : {}),
-            ...(cnic ? { cnic } : {}),
-            password_hash: tempHash,
-            role: "user",
-            status: "active",
-            is_gm: true,
-          },
-        ],
-        { session, ordered: true }
-      );
-
-      generatedCode = makeReferralCode(profile._id.toString());
-      profile.referral_code = generatedCode;
-      // By default a GM signs in the same way every other member does -
-      // with this code as their password on the one-field Member Login
-      // screen. If the admin set a custom password above, that replaces
-      // it instead, so this GM signs in with their email + that password
-      // (Employee login) - the code is still generated and shown, but
-      // stops being a valid password once a custom one is set.
-      profile.password_hash = await bcrypt.hash(password || generatedCode, 10);
-      await profile.save({ session });
-
-      await BinaryTreeNode.create(
-        [{ user_id: profile._id, parent_id: null, wing: null, depth_level: 0 }],
-        { session, ordered: true }
-      );
-
-      await Wallet.create(
-        [{ user_id: profile._id, main_balance: 1000, withdrawable_balance: 0, total_earned: 1000 }],
-        { session, ordered: true }
-      );
-
-      const linkExpiresAt = new Date(Date.now() + REFERRAL_LINK_LIFETIME_MS);
-      await ReferralLink.create(
-        [
-          { owner_id: profile._id, wing: "left", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-          { owner_id: profile._id, wing: "right", uses_count: 0, is_expired: false, expires_at: linkExpiresAt },
-        ],
-        { session, ordered: true }
-      );
-    });
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Could not add the GM." };
-  } finally {
-    await session.endSession();
-  }
-
-  revalidatePath("/admin/users");
-  revalidatePath("/admin");
-  return {
-    success: password
-      ? `${fullName} was added as a GM - they sign in with their email + the password you set (not the code below - that stops working as a password once a custom one is set).`
-      : `${fullName} was added as a GM - share their login code below so they can sign in.`,
+      ? `${fullName} was added as ${roleLabel} and ${chainLabel} - they sign in with their email + password as an employee, or with the code below as ${chainLabel === "GM" ? "a GM" : "a Sale Manager"}.`
+      : `${fullName} was added as a ${chainLabel} - share their login code below so they can sign in.`,
     code: generatedCode,
   };
 }
@@ -902,4 +600,72 @@ export async function regeneratePasswordAction(userId: string): Promise<Regenera
   await target.save();
 
   return { password };
+}
+
+// Approves a GM's self-requested promotion to Sale Manager (see
+// requestSmPromotionAction in src/actions/salesManager.ts). is_gm/is_sm
+// are mutually exclusive (see Profile.ts) - this flips the account over
+// from GM to SM rather than letting it hold both - and blocks their
+// dashboard behind a payment screen again, exactly like a brand-new
+// admin-created GM/SM, until they pay. The max they're allowed to pay is
+// computed from their CURRENT position (depth_level) in their own GM's
+// tree, so the seats that payment buys can never push that tree past the
+// 16-level commission ceiling (see src/lib/smCapacity.ts) - the same
+// login code they already use as a GM keeps working unchanged once
+// they're an SM (see approveDepositAction in src/actions/accountant.ts,
+// which only regenerates a code when one doesn't already exist).
+export async function approveSmPromotionAction(userId: string): Promise<RpcActionState> {
+  const { profile: me } = await getSessionProfile();
+  if (!me || (me.role !== "admin" && me.role !== "owner")) {
+    return { error: "Only an admin or the owner can approve this." };
+  }
+
+  await connectToDatabase();
+  const target = await Profile.findById(userId, "is_gm is_sm sm_promotion_requested");
+  if (!target) return { error: "User not found." };
+  if (!target.sm_promotion_requested) {
+    return { error: "This person has no pending Sale Manager request." };
+  }
+  if (!target.is_gm || target.is_sm) {
+    return { error: "Only a GM can be promoted to Sale Manager." };
+  }
+
+  const node = await BinaryTreeNode.findOne({ user_id: userId }, "depth_level").lean();
+  const depthLevel = (node?.depth_level as number | undefined) ?? 0;
+  const maxAmount = maxLifetimeSmAmount(depthLevel);
+
+  await Profile.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        is_gm: false,
+        is_sm: true,
+        status: "pending_payment",
+        sm_promotion_requested: false,
+        sm_promotion_requested_at: null,
+        sm_promotion_max_amount: maxAmount,
+      },
+    }
+  );
+
+  revalidatePath("/admin/users");
+  return {};
+}
+
+// Turns down a GM's promotion request with no other change to their
+// account - they stay exactly the active GM they already were.
+export async function rejectSmPromotionAction(userId: string): Promise<RpcActionState> {
+  const { profile: me } = await getSessionProfile();
+  if (!me || (me.role !== "admin" && me.role !== "owner")) {
+    return { error: "Only an admin or the owner can reject this." };
+  }
+
+  await connectToDatabase();
+  await Profile.updateOne(
+    { _id: userId, sm_promotion_requested: true },
+    { $set: { sm_promotion_requested: false, sm_promotion_requested_at: null } }
+  );
+
+  revalidatePath("/admin/users");
+  return {};
 }

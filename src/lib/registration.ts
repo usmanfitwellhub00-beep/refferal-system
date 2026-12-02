@@ -23,8 +23,9 @@ function isLinkUsable(link: {
 // Advisory-only check, mirrors check_referral_link() from
 // supabase/migrations/0002_referral_system.sql, tightened per the current
 // rules: registration is invite-only now (no more "first visitor becomes
-// the tree root" bootstrap case - that's handled once, directly by admin,
-// via createRootMemberAction), each wing is good for exactly one signup,
+// the tree root" bootstrap case - that's handled directly by admin, via
+// createPersonAction, for every GM or Sale Manager's own tree root), each
+// wing is good for exactly one signup,
 // and a link goes stale 5 hours after it's created even if never used
 // (fraud control) - the owner can regenerate a timed-out-unused link from
 // their dashboard, see regenerateReferralLinkAction.
@@ -72,8 +73,8 @@ interface RegisterInput {
 // commission cascade - all inside one Mongo transaction, same guarantee.
 //
 // A referral link is now mandatory for every signup through this path - the
-// one exception (the tree root) is created directly by an admin via
-// createRootMemberAction, never through this public flow.
+// one exception (a GM or Sale Manager's own tree root) is created directly
+// by an admin via createPersonAction, never through this public flow.
 export async function registerUserInDb(
   input: RegisterInput
 ): Promise<{ userId: string; code: string }> {

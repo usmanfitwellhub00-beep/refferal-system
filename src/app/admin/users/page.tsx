@@ -9,6 +9,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { ROLE_LABELS, ROLE_BADGE_CLASSES, STATUS_LABELS } from "@/lib/constants";
 import { UserRoleActions } from "@/components/admin/UserRoleActions";
 import { UserDetailsDialog } from "@/components/admin/UserDetailsDialog";
+import { SmPromotionActions } from "@/components/admin/SmPromotionActions";
 import { EditUserDialog } from "@/components/admin/EditUserDialog";
 import { DeleteUserButton } from "@/components/admin/DeleteUserButton";
 import { AddPersonDialog } from "@/components/admin/AddPersonDialog";
@@ -95,6 +96,11 @@ export default async function AdminUsersPage() {
                       GM
                     </span>
                   )}
+                  {row.is_sm && (
+                    <span className="ms-1 inline-flex items-center rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">
+                      SM{row.sm_seats_remaining > 0 ? ` (${row.sm_seats_remaining} left)` : ""}
+                    </span>
+                  )}
                 </td>
                 <td className="px-3 py-2 text-center">
                   <Badge status={row.status} label={STATUS_LABELS[row.status] ?? row.status} />
@@ -110,6 +116,9 @@ export default async function AdminUsersPage() {
                       table. */}
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {canManage(row) && <EditUserDialog profile={row} compact />}
+                    {canManage(row) && row.sm_promotion_requested && (
+                      <SmPromotionActions userId={row.id} compact />
+                    )}
                     <UserRoleActions
                       userId={row.id}
                       role={row.role}

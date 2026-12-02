@@ -36,6 +36,16 @@ export type Profile = {
   account_number: string | null;
   role: UserRole;
   is_gm: boolean;
+  // Sale Manager fields - see Profile.ts for the full explanation.
+  is_sm: boolean;
+  sm_seats_remaining: number;
+  sm_next_seat_number: number;
+  added_by_sm_id: string | null;
+  sm_seat_number: number | null;
+  sm_seats_granted_total: number;
+  sm_promotion_requested: boolean;
+  sm_promotion_requested_at: string | null;
+  sm_promotion_max_amount: number | null;
   status: UserStatus;
   referral_code: string | null;
   profile_completed: boolean;

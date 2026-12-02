@@ -6,7 +6,13 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { Profile } from "@/models/Profile";
 
 const PHONE_RE = /^0\d{10}$/;
-const CODE_RE = /^[0-9a-fA-F]{8}$/;
+// Plain member/GM code (8 hex chars) OR a Sale-Manager-placed member's
+// compound code ("<SM\'s own 8-hex code>-<seat number>" - see
+// makeSmSeatCode in src/lib/referralLinks.ts and addPrepaidMemberAction
+// in src/actions/salesManager.ts). Either way this is still a single,
+// self-contained login credential - looked up directly, same as the
+// plain code path below.
+const CODE_RE = /^[0-9a-fA-F]{8}(-\d{1,4})?$/;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,

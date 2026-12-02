@@ -8,6 +8,15 @@ export function makeReferralCode(userId: string): string {
   return userId.slice(0, 8).toUpperCase();
 }
 
+// A Sale Manager's prepaid-seat members don't pay or use a referral link
+// of their own, so they don't get the normal id-derived code above -
+// instead their login code visibly ties back to which SM placed them and
+// which seat they were: "<sm's own code>-<seat number>" (e.g.
+// "65F3A21C-3"). CODE_RE in src/auth.ts accepts this compound shape too.
+export function makeSmSeatCode(smCode: string, seatNumber: number): string {
+  return `${smCode}-${seatNumber}`;
+}
+
 // Fraud control: an unused wing link goes stale 5 hours after creation,
 // even though uses_count is still 0 - see isLinkUsable()/checkReferralLink()
 // in src/lib/registration.ts. The owner can replace a timed-out-but-unused

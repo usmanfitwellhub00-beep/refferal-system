@@ -8,7 +8,7 @@ import { DeleteReferralLinkButton } from "@/components/admin/DeleteReferralLinkB
 // Every referral link is created with a 1-use-per-wing cap and no
 // time-based expiry any more - it just stays valid until someone
 // registers with it (see src/lib/referralLinks.ts + approveDepositAction /
-// createRootMemberAction). Some older links were made back when an unused
+// createPersonAction). Some older links were made back when an unused
 // link auto-expired after 5 hours (which broke real-world sharing); if any
 // of those timed out before being used, this page is where the admin
 // reviews them and chooses to permanently remove them (never automatic -

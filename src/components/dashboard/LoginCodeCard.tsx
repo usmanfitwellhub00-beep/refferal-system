@@ -7,7 +7,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 
 // Shown once a member is active - this code is their password for the
 // one-field Member Login screen going forward (see approveDepositAction /
-// createRootMemberAction, which hash this same value into password_hash).
+// createPersonAction, which hash this same value into password_hash).
 export function LoginCodeCard({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   const toast = useToast();

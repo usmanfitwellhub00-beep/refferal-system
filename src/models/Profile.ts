@@ -43,6 +43,50 @@ const profileSchema = new Schema(
     account_number: { type: String },
     role: { type: String, enum: USER_ROLES, default: "user" },
     is_gm: { type: Boolean, default: false },
+    // Sale Manager: a separate flag too, same idea as is_gm - any account
+    // can also be an SM, granted whenever one of their own deposits is
+    // approved for more than 1000 (see approveDepositAction). Paying
+    // 10000 buys 10 "seats" (floor(amount/1000)) including the payer
+    // themselves, so sm_seats_remaining starts at 9 - that many further
+    // people can be placed directly into their own binary subtree with no
+    // referral link or payment of their own (see
+    // src/actions/salesManager.ts). A later top-up deposit (also >1000)
+    // adds more seats on top via $inc rather than replacing the count.
+    is_sm: { type: Boolean, default: false },
+    sm_seats_remaining: { type: Number, default: 0 },
+    // Monotonic counter for this SM's OWN seat numbering (1, 2, 3, ...) -
+    // kept separate from sm_seats_remaining (which only ever counts down)
+    // so each person they place gets a stable, ever-increasing seat label
+    // for their compound login code (see makeSmSeatCode) regardless of
+    // how many separate top-up deposits granted the seats.
+    sm_next_seat_number: { type: Number, default: 1 },
+    // Set only on a profile THIS SM placed directly (never on the SM's
+    // own profile) - lets the system find "the rest of this SM's prepaid
+    // subtree" later (see getOpenSmSlots) without it ever including
+    // anyone that SM's downline brought in organically via a normal
+    // referral link.
+    added_by_sm_id: { type: Schema.Types.ObjectId, ref: "Profile", default: null },
+    sm_seat_number: { type: Number, default: null },
+    // Lifetime counter of every seat this profile has EVER been granted
+    // (unlike sm_seats_remaining, which only counts down as they're
+    // spent) - lets the system enforce the 16-level structural cap (see
+    // src/lib/smCapacity.ts) across every top-up over this SM's whole
+    // lifetime, not just the one deposit that first made them an SM.
+    sm_seats_granted_total: { type: Number, default: 0 },
+    // Self-service "I want to invest more and become a Sale Manager"
+    // request from an existing active member/GM - sits here until an
+    // admin approves or rejects it (see requestSmPromotionAction /
+    // approveSmPromotionAction / rejectSmPromotionAction in
+    // src/actions/salesManager.ts and src/actions/admin.ts).
+    sm_promotion_requested: { type: Boolean, default: false },
+    sm_promotion_requested_at: { type: Date, default: null },
+    // Set the moment an admin approves a promotion request - the most
+    // this person is allowed to pay on the gated payment screen that
+    // follows, computed from their CURRENT depth_level via
+    // maxLifetimeSmAmount() so the resulting placements can never push
+    // past level 16 of their own GM's tree. Cleared back to null once
+    // that deposit is approved/rejected and the promotion is resolved.
+    sm_promotion_max_amount: { type: Number, default: null },
     status: { type: String, enum: USER_STATUSES, default: "pending_payment" },
     referral_code: { type: String, unique: true, sparse: true },
     // Gates the one-time "complete your profile" step after a member's

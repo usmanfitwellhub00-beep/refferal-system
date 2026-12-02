@@ -2,21 +2,24 @@ import { getSessionProfile } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Wallet } from "@/models/Wallet";
 import { ReferralLink } from "@/models/ReferralLink";
-import { BinaryTreeNode } from "@/models/BinaryTreeNode";
-import { Profile } from "@/models/Profile";
-import { toWalletDTO, toBinaryTreeNodeDTO } from "@/lib/mappers";
+import { toWalletDTO } from "@/lib/mappers";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { PageGuide } from "@/components/ui/PageGuide";
 import { formatPKR } from "@/lib/utils";
 import { buildReferralUrl } from "@/lib/constants";
 import { isLinkTimedOut, isUsedLinkOrphaned } from "@/lib/referralLinks";
+import { getOwnSubtree } from "@/lib/subtree";
 import { ReferralLinkCard } from "@/components/dashboard/ReferralLinkCard";
 import { LoginCodeCard } from "@/components/dashboard/LoginCodeCard";
 import { StepProgressCard } from "@/components/dashboard/StepProgressCard";
 import { NetworkTreeView } from "@/components/network/NetworkTreeView";
 import { buildTree, type MiniProfile } from "@/lib/networkTree";
 import { getStepProgress } from "@/lib/steps";
+import { getOpenSmSlots } from "@/actions/salesManager";
+import { AddPrepaidMemberDialog } from "@/components/dashboard/AddPrepaidMemberDialog";
+import { SmTopupDialog } from "@/components/dashboard/SmTopupDialog";
+import { RequestSmPromotionCard } from "@/components/dashboard/RequestSmPromotionCard";
 import type { BinaryTreeNode as BinaryTreeNodeDTO } from "@/types/database.types";
 import { Wallet as WalletIcon, ArrowDownToLine, TrendingUp, Crown, Link2Off } from "lucide-react";
 
@@ -25,12 +28,43 @@ export default async function DashboardPage() {
   await connectToDatabase();
 
   const isGM = Boolean(profile?.is_gm);
+  const isSM = Boolean(profile?.is_sm);
 
-  const [walletDoc, stepProgress] = await Promise.all([
+  const [walletDoc, stepProgress, smSlots] = await Promise.all([
     Wallet.findOne({ user_id: userId }).lean(),
     getStepProgress(userId!),
+    isSM ? getOpenSmSlots() : Promise.resolve([]),
   ]);
   const wallet = walletDoc ? toWalletDTO(walletDoc) : null;
+
+  // Shown on BOTH the GM branch below and the regular-member return
+  // further down - is_sm is a separate flag from is_gm (same pattern:
+  // see Profile.ts), so either kind of account can have prepaid seats to
+  // use.
+  const smAddMemberCard = isSM ? (
+    <AddPrepaidMemberDialog seatsRemaining={profile!.sm_seats_remaining} slots={smSlots} />
+  ) : null;
+
+  // Only an EXISTING Sale Manager can pay extra for more seats here -
+  // see submitSmTopupDeposit in src/actions/dashboard.ts. Becoming an SM
+  // in the first place is a separate, admin-approved request (see
+  // smPromotionCard just below), never a self-serve payment.
+  const smTopupCard =
+    profile?.status === "active" && isSM ? (
+      <SmTopupDialog seatsRemaining={profile.sm_seats_remaining} />
+    ) : null;
+
+  // Only a GM (not yet SM) can ask to be promoted - per the client's
+  // explicit rule, GM is the only account type that can become an SM,
+  // and only through this admin-reviewed request (see
+  // requestSmPromotionAction in src/actions/salesManager.ts). role
+  // "user" only - a staff account that's ALSO a GM keeps its separate,
+  // immediate-access combo (see createPersonAction) and isn't part of
+  // this payment-gated promotion flow.
+  const smPromotionCard =
+    isGM && !isSM && profile?.role === "user" && profile?.status === "active" ? (
+      <RequestSmPromotionCard alreadyRequested={Boolean(profile?.sm_promotion_requested)} />
+    ) : null;
 
   // The GM's overview page only covers balances/progress - their referral
   // links and the full org-wide network tree each get their own route (see
@@ -53,6 +87,12 @@ export default async function DashboardPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          {smAddMemberCard}
+          {smTopupCard}
+          {smPromotionCard}
+        </div>
+
         <PageGuide title="How this page works">
           <p>
             Your balances update automatically as commissions are earned - see src/lib/commission.ts
@@ -66,7 +106,7 @@ export default async function DashboardPage() {
 
         {profile?.referral_code && <LoginCodeCard code={profile.referral_code} />}
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard icon={WalletIcon} label="Main balance" value={formatPKR(wallet?.main_balance ?? 0)} />
           <StatCard
             icon={ArrowDownToLine}
@@ -81,10 +121,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const [linkDocs, myNode] = await Promise.all([
-    ReferralLink.find({ owner_id: userId }).lean(),
-    BinaryTreeNode.findOne({ user_id: userId }).lean(),
-  ]);
+  const [linkDocs] = await Promise.all([ReferralLink.find({ owner_id: userId }).lean()]);
   const leftLink = linkDocs.find((l) => l.wing === "left") ?? null;
   const rightLink = linkDocs.find((l) => l.wing === "right") ?? null;
   const [leftOrphaned, rightOrphaned] = await Promise.all([
@@ -92,33 +129,13 @@ export default async function DashboardPage() {
     rightLink ? isUsedLinkOrphaned(userId!, "right", rightLink) : Promise.resolve(false),
   ]);
 
-  let treeRows: BinaryTreeNodeDTO[] = [];
-  let profileById = new Map<string, MiniProfile>();
-  const networkHeading = "Your network";
+  const networkHeading = "Your hierarchy";
   const networkEmptyMessage =
     "You haven't placed anyone yet - share your left and right links above.";
 
-  if (userId) {
-    const childDocs = await BinaryTreeNode.find({ parent_id: userId }).lean();
-    treeRows = childDocs.map(toBinaryTreeNodeDTO);
-    const childUserIds = treeRows.map((n) => n.user_id);
-    const profileDocs = childUserIds.length
-      ? await Profile.find({ _id: { $in: childUserIds } }, "full_name email status role").lean()
-      : [];
-    profileById = new Map(
-      profileDocs.map((p) => [
-        p._id.toString(),
-        {
-          id: p._id.toString(),
-          full_name: p.full_name,
-          email: p.email,
-          status: p.status,
-          role: p.role,
-        },
-      ])
-    );
-  }
-
+  const { treeRows, profileById } = userId
+    ? await getOwnSubtree(userId)
+    : { treeRows: [] as BinaryTreeNodeDTO[], profileById: new Map<string, MiniProfile>() };
   const treeRoots = buildTree(treeRows, profileById);
 
   return (
@@ -132,6 +149,12 @@ export default async function DashboardPage() {
         </p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3">
+        {smAddMemberCard}
+        {smTopupCard}
+        {smPromotionCard}
+      </div>
+
       <PageGuide title="How this page works">
         <p>
           Your balances update automatically as commissions are earned - see src/lib/commission.ts
@@ -142,7 +165,7 @@ export default async function DashboardPage() {
 
       {profile?.referral_code && <LoginCodeCard code={profile.referral_code} />}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard icon={WalletIcon} label="Main balance" value={formatPKR(wallet?.main_balance ?? 0)} />
         <StatCard
           icon={ArrowDownToLine}
@@ -154,7 +177,7 @@ export default async function DashboardPage() {
 
       <StepProgressCard progress={stepProgress} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {leftLink ? (
           <ReferralLinkCard
             wing="left"
@@ -198,10 +221,12 @@ export default async function DashboardPage() {
       </div>
 
       <Card>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
           <span className="text-xs text-muted-foreground">
-            Only your direct left/right placements are shown here.
+            {treeRows.length > 1
+              ? "Everyone under you, through every level - not just your direct placements."
+              : networkEmptyMessage}
           </span>
         </div>
         <NetworkTreeView roots={treeRoots} emptyMessage={networkEmptyMessage} />

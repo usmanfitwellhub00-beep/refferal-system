@@ -8,6 +8,8 @@ import { Field, Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { useToast } from "@/components/providers/ToastProvider";
 import { PaymentInstructions } from "@/components/onboarding/PaymentInstructions";
+import { SIGNUP_DEPOSIT_AMOUNT } from "@/lib/constants";
+import { formatPKR } from "@/lib/utils";
 import type { PaymentMethod } from "@/types/database.types";
 
 const initialState: ActionState = {};
@@ -22,10 +24,27 @@ const SELECT_CLASSES =
 // accounts the accountant should expect the sender's name to match.
 // Picking a method updates PaymentInstructions live, so the right
 // account to pay shows immediately instead of defaulting to one.
-export function ReceiptUploadForm() {
+export function ReceiptUploadForm({
+  fixedAmount = false,
+  maxAmount,
+}: {
+  // true for a plain member or a GM (not SM): the amount field is locked
+  // to the standard deposit - role and seats are never decided by what
+  // someone chooses to type here (see submitDeposit in
+  // src/actions/deposits.ts).
+  fixedAmount?: boolean;
+  // Set only for a GM whose promotion to Sale Manager was just approved
+  // (see sm_promotion_max_amount in Profile.ts) - caps how much more
+  // they're allowed to pay so the seats it buys can never push their own
+  // GM tree past the 16-level commission ceiling.
+  maxAmount?: number;
+}) {
   const [state, formAction] = useActionState(submitDeposit, initialState);
   const toast = useToast();
   const [method, setMethod] = useState<PaymentMethod | "">("easypaisa");
+  const [amount, setAmount] = useState(
+    fixedAmount ? SIGNUP_DEPOSIT_AMOUNT : Math.min(maxAmount ?? Infinity, SIGNUP_DEPOSIT_AMOUNT)
+  );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -76,7 +95,50 @@ export function ReceiptUploadForm() {
         </select>
       </Field>
 
-      {method && <PaymentInstructions method={method} />}
+      {method && <PaymentInstructions method={method} amount={amount} />}
+
+      <Field label="Amount" htmlFor="amount">
+        {fixedAmount ? (
+          <>
+            <Input id="amount" type="number" value={SIGNUP_DEPOSIT_AMOUNT} readOnly disabled />
+            <input type="hidden" name="amount" value={SIGNUP_DEPOSIT_AMOUNT} />
+          </>
+        ) : (
+          <Input
+            id="amount"
+            name="amount"
+            type="number"
+            min={SIGNUP_DEPOSIT_AMOUNT}
+            max={maxAmount}
+            step={1000}
+            required
+            value={amount}
+            onChange={(e) => {
+              const next = Math.max(SIGNUP_DEPOSIT_AMOUNT, Number(e.target.value) || SIGNUP_DEPOSIT_AMOUNT);
+              setAmount(maxAmount ? Math.min(next, maxAmount) : next);
+            }}
+          />
+        )}
+        {!fixedAmount && maxAmount && (
+          <div className="mt-1.5 space-y-1 rounded-md bg-amber-50 p-2.5 dark:bg-amber-950/30">
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              The most you can pay right now is {formatPKR(maxAmount)}, based on your current
+              position - this keeps your network from ever exceeding the 16-level limit.
+            </p>
+            <p dir="rtl" lang="ur" className="urdu-paragraph text-xs text-amber-800 dark:text-amber-300">
+              آپ اس وقت زیادہ سے زیادہ {formatPKR(maxAmount)} ادا کر سکتے ہیں، آپ کی موجودہ پوزیشن کی بنیاد
+              پر - یہ آپ کے نیٹ ورک کو 16 سطحوں کی حد سے تجاوز کرنے سے روکتا ہے۔
+            </p>
+          </div>
+        )}
+        {!fixedAmount && amount > SIGNUP_DEPOSIT_AMOUNT && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paying {formatPKR(amount)} grants {Math.floor(amount / SIGNUP_DEPOSIT_AMOUNT) - 1} extra
+            seats once approved - you can add that many more people directly, with no referral
+            link or payment needed from them.
+          </p>
+        )}
+      </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Account title" htmlFor="account_title">

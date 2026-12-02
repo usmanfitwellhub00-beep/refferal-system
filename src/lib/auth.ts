@@ -162,7 +162,7 @@ export async function requireDashboardAccess(): Promise<{
   const belongsHere =
     profile.role === "owner" ||
     profile.role === "user" ||
-    (profile.is_gm && loginMode === "code");
+    ((profile.is_gm || profile.is_sm) && loginMode === "code");
 
   if (!belongsHere) {
     redirect(landingPathForRole(profile.role));

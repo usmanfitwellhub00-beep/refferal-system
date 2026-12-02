@@ -34,6 +34,17 @@ export function toProfileDTO(doc: LeanDoc): Profile {
     phone: doc.phone ?? null,
     whatsapp_number: doc.whatsapp_number ?? null,
     is_gm: doc.is_gm ?? false,
+    is_sm: doc.is_sm ?? false,
+    sm_seats_remaining: doc.sm_seats_remaining ?? 0,
+    sm_next_seat_number: doc.sm_next_seat_number ?? 1,
+    added_by_sm_id: doc.added_by_sm_id ? doc.added_by_sm_id.toString() : null,
+    sm_seat_number: doc.sm_seat_number ?? null,
+    sm_seats_granted_total: doc.sm_seats_granted_total ?? 0,
+    sm_promotion_requested: doc.sm_promotion_requested ?? false,
+    sm_promotion_requested_at: doc.sm_promotion_requested_at
+      ? isoStr(doc.sm_promotion_requested_at)
+      : null,
+    sm_promotion_max_amount: doc.sm_promotion_max_amount ?? null,
     email: doc.email ?? null,
     gender: doc.gender ?? null,
     guardian_name: doc.guardian_name ?? null,

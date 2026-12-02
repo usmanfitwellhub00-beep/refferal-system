@@ -244,6 +244,16 @@
   font-family: var(--font-urdu), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Nastaliq Urdu needs noticeably more line-height than Latin text - its
+   letterforms stack diagonally, so the default line-height (fine for
+   LoginScreen's short single-line labels above) crowds the longer
+   bilingual paragraphs added on the onboarding pages. A new, narrowly-
+   scoped class rather than changing the shared [dir="rtl"] rule above,
+   so LoginScreen's already-approved layout is never touched by this. */
+.urdu-paragraph {
+  line-height: 2.2;
+}
+
 /* Toast notifications (ToastProvider.tsx) - simple fade+slide entrance,
    no animation library needed. */
 @keyframes toast-pop-in {

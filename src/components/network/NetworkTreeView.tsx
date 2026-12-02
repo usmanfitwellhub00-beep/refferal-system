@@ -5,8 +5,8 @@ import type { TreeNode } from "@/lib/networkTree";
 
 function TreeRow({ node, depth }: { node: TreeNode; depth: number }) {
   return (
-    <div className={depth > 0 ? "ms-6 border-s border-border ps-4" : ""}>
-      <div className="flex flex-wrap items-center gap-2 py-1.5">
+    <div className={depth > 0 ? "ms-3 border-s border-border ps-2 sm:ms-6 sm:ps-4" : ""}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
         {node.wing && (
           <span
             className={cn(
@@ -20,7 +20,9 @@ function TreeRow({ node, depth }: { node: TreeNode; depth: number }) {
         <span className="text-sm font-medium text-foreground">
           {node.profile?.full_name ?? "Unknown member"}
         </span>
-        <span className="text-xs text-muted-foreground">depth {node.depth_level}</span>
+        <span className="hidden text-xs text-muted-foreground sm:inline">
+          depth {node.depth_level}
+        </span>
         {node.profile && (
           <Badge
             status={node.profile.status}
