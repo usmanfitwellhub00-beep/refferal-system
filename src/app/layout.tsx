@@ -28,6 +28,22 @@ const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
   display: "swap",
 });
 
+// Forces every route in the app to render dynamically (no build-time
+// static prerendering anywhere) - this is the permanent fix for builds
+// failing when MongoDB isn't reachable/valid at build time (see
+// src/lib/mongodb.ts): every single page here is a personalized,
+// authenticated, live-data page (deposits queues, dashboards, hierarchy
+// trees) with nothing cacheable or public to prerender, so static
+// generation was only ever a liability here, never a benefit. Without
+// this, Next tries to pre-render pages like /accountant/deposits at
+// build time, which means the build itself depends on MONGODB_URI being
+// valid and the database being reachable from Vercel's build machine -
+// a transient DB hiccup or a bad env var value then fails the WHOLE
+// deploy instead of just that one request later. Set once, here, so it
+// applies to every route and nobody has to remember to add it page by
+// page.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Referral Portal",
   description: "Member referral & earnings portal",
