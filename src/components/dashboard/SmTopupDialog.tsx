@@ -11,6 +11,7 @@ import { PaymentInstructions } from "@/components/onboarding/PaymentInstructions
 import { useToast } from "@/components/providers/ToastProvider";
 import { SIGNUP_DEPOSIT_AMOUNT } from "@/lib/constants";
 import type { PaymentMethod } from "@/types/database.types";
+import type { StepProgress } from "@/lib/steps";
 
 const initialState: ActionState = {};
 const SELECT_CLASSES =
@@ -23,7 +24,21 @@ const SELECT_CLASSES =
 // admin-approved request instead (see requestSmPromotionAction in
 // src/actions/salesManager.ts), never a self-serve payment here. Same
 // review queue as a normal deposit; seats land once staff approve it.
-export function SmTopupDialog({ seatsRemaining }: { seatsRemaining: number }) {
+// `amount` still starts at SIGNUP_DEPOSIT_AMOUNT * 2 (Rs 2000) - that
+// floor is real, not an arbitrary UI choice: approveDepositAction in
+// src/actions/accountant.ts grants floor(amount/1000)-1 seats, so Rs
+// 2000 is the minimum that ever buys a real extra seat (the first
+// 1000 of any SM payment was already counted as their own seat back
+// when they first became SM). What changed is the explanation next to
+// it - it now names the member's actual step progress instead of
+// just showing an unexplained 2000.
+export function SmTopupDialog({
+  seatsRemaining,
+  stepProgress,
+}: {
+  seatsRemaining: number;
+  stepProgress: StepProgress;
+}) {
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(submitSmTopupDeposit, initialState);
   const toast = useToast();
@@ -61,8 +76,10 @@ export function SmTopupDialog({ seatsRemaining }: { seatsRemaining: number }) {
                       Add more seats
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Pay more than {SIGNUP_DEPOSIT_AMOUNT} to add that many extra members
-                      directly, no link or payment needed from them.
+                      You&apos;re on step {stepProgress.currentStep} of 16 - Rs {SIGNUP_DEPOSIT_AMOUNT} per
+                      new member, no link or payment needed from them. The minimum here is Rs{" "}
+                      {SIGNUP_DEPOSIT_AMOUNT * 2} (1 new seat - your own first seat was already
+                      counted when you became a Sale Manager).
                     </p>
                   </div>
                 </div>

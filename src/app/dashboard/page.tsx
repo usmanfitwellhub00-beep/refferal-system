@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Wallet } from "@/models/Wallet";
@@ -30,6 +31,16 @@ export default async function DashboardPage() {
   const isGM = Boolean(profile?.is_gm);
   const isSM = Boolean(profile?.is_sm);
 
+  // An SM's own landing page is now the hierarchy tree, not this
+  // combined overview+tree page - see /dashboard/tree, /dashboard/overview
+  // and SM_NAV_ITEMS in src/lib/smNav.ts. is_gm/is_sm are always mutually
+  // exclusive (see updateChainRoleAction/approveSmPromotionAction), so
+  // everything below this point only ever runs for a GM or a plain
+  // member.
+  if (isSM && !isGM) {
+    redirect("/dashboard/tree");
+  }
+
   const [walletDoc, stepProgress, smSlots] = await Promise.all([
     Wallet.findOne({ user_id: userId }).lean(),
     getStepProgress(userId!),
@@ -51,7 +62,7 @@ export default async function DashboardPage() {
   // smPromotionCard just below), never a self-serve payment.
   const smTopupCard =
     profile?.status === "active" && isSM ? (
-      <SmTopupDialog seatsRemaining={profile.sm_seats_remaining} />
+      <SmTopupDialog seatsRemaining={profile.sm_seats_remaining} stepProgress={stepProgress} />
     ) : null;
 
   // Only a GM (not yet SM) can ask to be promoted - per the client's

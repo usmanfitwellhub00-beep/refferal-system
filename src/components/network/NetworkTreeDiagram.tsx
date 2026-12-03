@@ -1,0 +1,200 @@
+import { Badge } from "@/components/ui/Badge";
+import { STATUS_LABELS } from "@/lib/constants";
+import type { TreeNode } from "@/lib/networkTree";
+
+// A real branching org-chart, not an indented list (see the older
+// NetworkTreeView, still used as-is on the GM's /dashboard/network page
+// so that already-shipped view is untouched) - the client asked
+// specifically for the hierarchy to look like a "tree", and an indented
+// list reads as a flat outline rather than a tree once it runs several
+// levels deep. Pure CSS connector lines via ::before/::after on <li>
+// (a well-known technique) - no charting library, nothing to npm
+// install. The outer div scrolls horizontally so width is never a
+// problem; depth stays narrow wherever a node has only one child (see
+// the :only-child rules below), which is exactly what a long single-file
+// downline chain looks like once a subtree thins out below its first
+// few fully-branched levels.
+function TreeNodeCard({ node }: { node: TreeNode }) {
+  const name = node.profile?.full_name ?? "Unknown member";
+  return (
+    <div className="nt-card">
+      <div className="nt-card-top">
+        {node.wing && (
+          <span className={`nt-wing nt-wing-${node.wing}`}>{node.wing === "left" ? "L" : "R"}</span>
+        )}
+        <span className="nt-depth">lvl {node.depth_level}</span>
+      </div>
+      <p className="nt-name" title={name}>
+        {name}
+      </p>
+      {node.profile && (
+        <Badge
+          status={node.profile.status}
+          label={STATUS_LABELS[node.profile.status] ?? node.profile.status}
+        />
+      )}
+    </div>
+  );
+}
+
+function TreeBranch({ node }: { node: TreeNode }) {
+  return (
+    <li>
+      <TreeNodeCard node={node} />
+      {node.children.length > 0 && (
+        <ul>
+          {node.children.map((child) => (
+            <TreeBranch key={child.id} node={child} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function NetworkTreeDiagram({
+  roots,
+  emptyMessage,
+}: {
+  roots: TreeNode[];
+  emptyMessage: string;
+}) {
+  if (roots.length === 0) {
+    return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
+  }
+
+  return (
+    <div className="nt-scroll">
+      <ul className="nt-tree">
+        {roots.map((root) => (
+          <TreeBranch key={root.id} node={root} />
+        ))}
+      </ul>
+      {/* Plain CSS variables (var(--border) etc, defined in globals.css)
+          instead of Tailwind classes - the sibling/parent connector
+          lines need real ::before/::after border tricks that Tailwind's
+          utility classes can't express, so this stays a small scoped
+          stylesheet rather than fighting the utility system. Prefixed
+          nt- throughout to avoid colliding with anything else in the
+          app. */}
+      <style>{`
+        .nt-scroll {
+          overflow-x: auto;
+          overflow-y: hidden;
+          padding: 8px 4px 20px 4px;
+          -webkit-overflow-scrolling: touch;
+        }
+        .nt-tree, .nt-tree ul {
+          display: flex;
+          justify-content: center;
+          list-style: none;
+          margin: 0;
+          padding: 0;
+        }
+        .nt-tree {
+          min-width: max-content;
+        }
+        .nt-tree ul {
+          padding-top: 24px;
+        }
+        .nt-tree li {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 24px 8px 0 8px;
+        }
+        .nt-tree li::before,
+        .nt-tree li::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          right: 50%;
+          width: 50%;
+          height: 24px;
+          border-top: 2px solid var(--border);
+        }
+        .nt-tree li::after {
+          right: auto;
+          left: 50%;
+          border-left: 2px solid var(--border);
+        }
+        .nt-tree li:only-child {
+          padding-top: 0;
+        }
+        .nt-tree li:only-child::before,
+        .nt-tree li:only-child::after {
+          display: none;
+        }
+        .nt-tree li:first-child::before,
+        .nt-tree li:last-child::after {
+          border: 0 none;
+        }
+        .nt-tree li:last-child::before {
+          border-right: 2px solid var(--border);
+          border-radius: 0 6px 0 0;
+        }
+        .nt-tree li:first-child::after {
+          border-radius: 6px 0 0 0;
+        }
+        .nt-tree ul ul::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 50%;
+          width: 0;
+          height: 24px;
+          border-left: 2px solid var(--border);
+        }
+        .nt-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+          min-width: 104px;
+          max-width: 124px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          background: var(--card);
+          padding: 8px 10px;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+        .nt-card-top {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .nt-wing {
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          border-radius: 4px;
+          padding: 1px 5px;
+        }
+        .nt-wing-left {
+          background: #dbeafe;
+          color: #1d4ed8;
+        }
+        .nt-wing-right {
+          background: #fce7f3;
+          color: #be185d;
+        }
+        .nt-depth {
+          font-size: 9px;
+          color: var(--muted-foreground);
+        }
+        .nt-name {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--foreground);
+          text-align: center;
+          max-width: 112px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          margin: 0;
+        }
+      `}</style>
+    </div>
+  );
+}

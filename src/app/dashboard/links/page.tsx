@@ -12,8 +12,9 @@ export default async function DashboardLinksPage() {
   const { userId, profile } = await getSessionProfile();
 
   // Plain members already see their links inline on the combined
-  // /dashboard page - this standalone tab only exists for the GM.
-  if (!profile?.is_gm) {
+  // /dashboard page - this standalone tab exists for the GM and, now,
+  // the Sale Manager too (see SM_NAV_ITEMS in src/lib/smNav.ts).
+  if (!profile?.is_gm && !profile?.is_sm) {
     redirect("/dashboard");
   }
 

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { GM_NAV_ITEMS } from "@/lib/gmNav";
+import { GM_NAV_ITEMS, type NavItem } from "@/lib/gmNav";
 
 // App-style fixed bottom tab bar for mobile/small screens (lg:hidden) -
 // mirrors AccountantBottomNav.tsx / AdminBottomNav.tsx. GMSidebar shows the
 // same 3 items on desktop.
-export function GMBottomNav() {
+export function GMBottomNav({ navItems = GM_NAV_ITEMS }: { navItems?: NavItem[] } = {}) {
   const pathname = usePathname();
   const { t } = useLocale();
 
@@ -18,7 +18,7 @@ export function GMBottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 flex justify-center overflow-x-auto border-t border-border bg-card dark:border-white/10 dark:bg-card lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {GM_NAV_ITEMS.map((item) => {
+      {navItems.map((item) => {
         const isActive =
           item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const Icon = item.icon;

@@ -10,7 +10,7 @@ import { ROLE_LABELS, profileHrefForRole } from "@/lib/constants";
 import { IdleLogout } from "@/components/auth/IdleLogout";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { GM_NAV_ITEMS } from "@/lib/gmNav";
+import { GM_NAV_ITEMS, type NavItem } from "@/lib/gmNav";
 import type { Profile } from "@/types/database.types";
 
 // Desktop-only (lg+) left sidebar for the GM's dashboard - mirrors
@@ -21,9 +21,15 @@ import type { Profile } from "@/types/database.types";
 export function GMSidebar({
   profile,
   loginMode,
+  navItems = GM_NAV_ITEMS,
 }: {
   profile: Profile;
   loginMode?: "code" | "credentials" | null;
+  // Lets the same sidebar chrome serve a Sale Manager too (see
+  // SM_NAV_ITEMS in src/lib/smNav.ts and dashboard/layout.tsx) - defaults
+  // to the GM's own nav so every existing GMSidebar call site is
+  // unaffected.
+  navItems?: NavItem[];
 }) {
   const pathname = usePathname();
   const { t } = useLocale();
@@ -73,7 +79,7 @@ export function GMSidebar({
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {GM_NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const isActive =
             item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
           const Icon = item.icon;

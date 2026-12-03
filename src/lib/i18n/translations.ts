@@ -22,6 +22,7 @@ export const translations = {
   "nav.reports": { en: "Reports", ur: "رپورٹس" },
   "nav.referralLinks": { en: "Referral Links", ur: "ریفرل لنکس" },
   "nav.network": { en: "Network", ur: "نیٹ ورک" },
+  "nav.overview": { en: "Overview", ur: "جائزہ" },
   "nav.group.people": { en: "People", ur: "افراد" },
   "nav.group.operations": { en: "Operations", ur: "آپریشنز" },
 

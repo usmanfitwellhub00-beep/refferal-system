@@ -12,7 +12,7 @@ export type NavItem = { href: string; label: string; labelKey: TranslationKey; i
 // src/app/dashboard/page.tsx and src/app/dashboard/layout.tsx's is_gm
 // branch).
 export const GM_NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Overview", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Overview", labelKey: "nav.overview", icon: LayoutDashboard },
   { href: "/dashboard/links", label: "Referral Links", labelKey: "nav.referralLinks", icon: Link2 },
   { href: "/dashboard/network", label: "Network", labelKey: "nav.network", icon: ListTree },
   {
