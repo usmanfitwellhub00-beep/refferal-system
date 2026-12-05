@@ -15,20 +15,22 @@
 // is exactly what --cleanup matches on - nothing else in the real data
 // is ever touched either way.
 //
-// Shape of the tree: fully branching (both wings) through level 3 (14
-// members: 2 + 4 + 8), then one single-file chain continuing down
-// through level 20 (17 more members) off the first level-3 branch - a
-// literally complete tree reaches depth_level this far would need
+// Shape of the tree: fully branching (both wings) through level 6 (126
+// members: 2+4+8+16+32+64), then one single-file chain continuing down
+// through level 20 (14 more members) off the first level-6 branch - a
+// literally complete tree reaching depth_level this far would need
 // hundreds of thousands of members (step N needs 2^(N-1) people on EACH
 // wing - see steps.ts - so a FULLY populated tree through step 16 alone
 // is 131,070 members), nowhere near practical to seed or to look at on a
-// phone screen. This instead shows real branching near the top, real
-// depth well past the UI's own tested limits, AND a step-progress badge
-// that reads "16 of 16" - by writing the level_leg_counts rows directly
-// (see the legCounts block below) rather than by actually growing the
-// tree to a completed step-16 size. Wallets are a flat Rs 1000
-// placeholder each (the signup amount), not a simulated commission run -
-// this is a structural/visual demo, not a financial one.
+// phone screen. Branching through level 6 is enough to actually SEE the
+// exponential shape (each level roughly doubling the last) rather than
+// just the first couple of levels, while still being a few hundred
+// records, not hundreds of thousands. The step-progress badge separately
+// reads "16 of 16" - by writing the level_leg_counts rows directly (see
+// the legCounts block below) rather than by actually growing the tree to
+// a completed step-16 size. Wallets are a flat Rs 1000 placeholder each
+// (the signup amount), not a simulated commission run - this is a
+// structural/visual demo, not a financial one.
 
 const fs = require("fs");
 const path = require("path");
@@ -212,9 +214,12 @@ async function seed() {
     return member._id;
   }
 
-  // Levels 1-3, fully branching both wings.
+  // Levels 1-6, fully branching both wings (2+4+8+16+32+64 = 126
+  // members) - enough levels to make the doubling-each-level growth
+  // actually visible, still a small, fast seed.
+  const FULL_BRANCH_DEPTH = 6;
   let level = [{ id: sm._id }];
-  for (let depth = 1; depth <= 3; depth++) {
+  for (let depth = 1; depth <= FULL_BRANCH_DEPTH; depth++) {
     const next = [];
     for (const node of level) {
       next.push({ id: await addChild(node.id, "left", depth) });
@@ -223,12 +228,13 @@ async function seed() {
     level = next;
   }
 
-  // One deep chain, levels 4-MAX_DEPTH, continuing off the first level-3
-  // node (the root's left-left-left branch) - purely to give the tree
-  // UI something deep and narrow to render (single-child links all the
-  // way down), well past the depths exercised so far.
+  // One deep chain, levels FULL_BRANCH_DEPTH+1 through MAX_DEPTH,
+  // continuing off the first level-6 node (the root's
+  // left-left-left-left-left-left branch) - purely to give the tree UI
+  // something deep and narrow to render (single-child links all the way
+  // down), well past the depths exercised by the branching portion above.
   let tailParent = level[0].id;
-  for (let depth = 4; depth <= MAX_DEPTH; depth++) {
+  for (let depth = FULL_BRANCH_DEPTH + 1; depth <= MAX_DEPTH; depth++) {
     const wing = depth % 2 === 0 ? "left" : "right";
     tailParent = await addChild(tailParent, wing, depth);
   }

@@ -10,11 +10,11 @@ import { PageGuide } from "@/components/ui/PageGuide";
 import { formatPKR } from "@/lib/utils";
 import { buildReferralUrl } from "@/lib/constants";
 import { isLinkTimedOut, isUsedLinkOrphaned } from "@/lib/referralLinks";
-import { getOwnSubtree } from "@/lib/subtree";
+import { getDirectChildren } from "@/lib/subtree";
 import { ReferralLinkCard } from "@/components/dashboard/ReferralLinkCard";
 import { LoginCodeCard } from "@/components/dashboard/LoginCodeCard";
 import { StepProgressCard } from "@/components/dashboard/StepProgressCard";
-import { NetworkTreeView } from "@/components/network/NetworkTreeView";
+import { TreeFullscreenPanel } from "@/components/network/TreeFullscreenPanel";
 import { buildTree, type MiniProfile } from "@/lib/networkTree";
 import { getStepProgress } from "@/lib/steps";
 import { getOpenSmSlots } from "@/actions/salesManager";
@@ -140,12 +140,17 @@ export default async function DashboardPage() {
     rightLink ? isUsedLinkOrphaned(userId!, "right", rightLink) : Promise.resolve(false),
   ]);
 
-  const networkHeading = "Your hierarchy";
+  // Per the client's original requirement: a plain member only ever sees
+  // the next person placed directly under them on each wing - never that
+  // person's own downline, and never their own upline. getDirectChildren
+  // enforces this by what it fetches (one level deep, nothing more), not
+  // by extra filtering on the result - see src/lib/subtree.ts.
+  const networkHeading = "Your left and right picks";
   const networkEmptyMessage =
-    "You haven't placed anyone yet - share your left and right links above.";
+    "You haven't placed anyone yet - share your left and right links below.";
 
   const { treeRows, profileById } = userId
-    ? await getOwnSubtree(userId)
+    ? await getDirectChildren(userId)
     : { treeRows: [] as BinaryTreeNodeDTO[], profileById: new Map<string, MiniProfile>() };
   const treeRoots = buildTree(treeRows, profileById);
 
@@ -158,6 +163,18 @@ export default async function DashboardPage() {
         <p className="text-sm text-muted-foreground">
           Share your left and right wing links to grow your team.
         </p>
+      </div>
+
+      <div>
+        <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
+          <span className="text-xs text-muted-foreground">
+            {treeRows.length > 1
+              ? "The member you placed on each wing - not anyone further down their own team."
+              : networkEmptyMessage}
+          </span>
+        </div>
+        <TreeFullscreenPanel roots={treeRoots} emptyMessage={networkEmptyMessage} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -231,17 +248,6 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      <Card>
-        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
-          <span className="text-xs text-muted-foreground">
-            {treeRows.length > 1
-              ? "Everyone under you, through every level - not just your direct placements."
-              : networkEmptyMessage}
-          </span>
-        </div>
-        <NetworkTreeView roots={treeRoots} emptyMessage={networkEmptyMessage} />
-      </Card>
     </div>
   );
 }

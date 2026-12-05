@@ -10,17 +10,26 @@ import type { BinaryTreeNode as BinaryTreeNodeDTO } from "@/types/database.types
 export default async function AdminNetworkPage() {
   await connectToDatabase();
 
-  let rows: BinaryTreeNodeDTO[] = [];
   let loadError: string | null = null;
 
-  try {
-    const nodeDocs = await BinaryTreeNode.find().sort({ depth_level: 1 }).lean();
-    rows = nodeDocs.map(toBinaryTreeNodeDTO);
-  } catch (err) {
-    loadError = err instanceof Error ? err.message : "Could not load the network";
-  }
-
-  const profileDocs = await Profile.find({}, "full_name email status role").lean();
+  // These two queries don't depend on each other (profileDocs isn't
+  // filtered by anything from nodeDocs), so they run concurrently -
+  // previously a strict sequence, costing an extra full MongoDB
+  // round-trip on every visit for no reason. The try/catch moves inside
+  // the first query's own promise so a failure there still degrades to
+  // an empty tree with loadError set, exactly as before, without also
+  // aborting the second query.
+  const [nodeDocs, profileDocs] = await Promise.all([
+    BinaryTreeNode.find()
+      .sort({ depth_level: 1 })
+      .lean()
+      .catch((err) => {
+        loadError = err instanceof Error ? err.message : "Could not load the network";
+        return [];
+      }),
+    Profile.find({}, "full_name email status role").lean(),
+  ]);
+  const rows: BinaryTreeNodeDTO[] = nodeDocs.map(toBinaryTreeNodeDTO);
   const profileById = new Map<string, MiniProfile>(
     profileDocs.map((p) => [
       p._id.toString(),

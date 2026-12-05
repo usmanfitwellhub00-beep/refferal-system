@@ -17,17 +17,24 @@ export default async function AdminUsersPage() {
   const { profile: me } = await getSessionProfile();
   await connectToDatabase();
 
-  let rows: ReturnType<typeof toProfileDTO>[] = [];
   let loadError: string | null = null;
 
-  try {
-    const profileDocs = await Profile.find().sort({ created_at: -1 }).lean();
-    rows = profileDocs.map(toProfileDTO);
-  } catch (err) {
-    loadError = err instanceof Error ? err.message : "Could not load users";
-  }
-
-  const walletDocs = await Wallet.find().lean();
+  // Independent of each other (walletDocs isn't filtered by
+  // profileDocs), so run concurrently instead of as two sequential
+  // full-collection round-trips. Same error handling as before: a
+  // failure fetching profiles still degrades to an empty list with
+  // loadError set, without blocking or aborting the wallet fetch.
+  const [profileDocs, walletDocs] = await Promise.all([
+    Profile.find()
+      .sort({ created_at: -1 })
+      .lean()
+      .catch((err) => {
+        loadError = err instanceof Error ? err.message : "Could not load users";
+        return [];
+      }),
+    Wallet.find().lean(),
+  ]);
+  const rows: ReturnType<typeof toProfileDTO>[] = profileDocs.map(toProfileDTO);
   const walletByUser = new Map(
     walletDocs.map((w) => [w.user_id.toString(), toWalletDTO(w)])
   );

@@ -57,3 +57,50 @@ export async function getOwnSubtree(rootUserId: string): Promise<{
 
   return { treeRows, profileById };
 }
+
+// Returns ONLY `rootUserId`'s own node plus their immediate left/right
+// children (one level deep) - never grandchildren, never upline. This is
+// what a plain member's own dashboard uses: per the client's original
+// requirement, a regular member can only ever see the next person placed
+// directly under them on each wing - not anyone further down that
+// person's own team, and not anyone above themselves either. A GM's
+// "Complete network" page and an SM's own /dashboard/tree still use
+// getOwnSubtree above - that broader, full-team visibility is intentional
+// for those two roles and is unchanged by this function.
+//
+// Deliberately its own query (not getOwnSubtree with a depth filter
+// bolted on) so the two visibility rules stay obviously separate in code,
+// not one shared knob that's easy to loosen by mistake later.
+export async function getDirectChildren(rootUserId: string): Promise<{
+  treeRows: BinaryTreeNodeDTO[];
+  profileById: Map<string, MiniProfile>;
+}> {
+  const [myNode, childDocs] = await Promise.all([
+    BinaryTreeNode.findOne({ user_id: rootUserId }).lean(),
+    BinaryTreeNode.find({ parent_id: rootUserId }).lean(),
+  ]);
+  if (!myNode) {
+    return { treeRows: [], profileById: new Map() };
+  }
+
+  const treeRows = [myNode, ...childDocs].map((doc) => toBinaryTreeNodeDTO(doc));
+
+  const allUserIds = treeRows.map((n) => n.user_id);
+  const profileDocs = allUserIds.length
+    ? await Profile.find({ _id: { $in: allUserIds } }, "full_name email status role").lean()
+    : [];
+  const profileById = new Map<string, MiniProfile>(
+    profileDocs.map((p) => [
+      p._id.toString(),
+      {
+        id: p._id.toString(),
+        full_name: p._id.toString() === rootUserId ? `${p.full_name} (you)` : p.full_name,
+        email: p.email,
+        status: p.status,
+        role: p.role,
+      },
+    ])
+  );
+
+  return { treeRows, profileById };
+}
