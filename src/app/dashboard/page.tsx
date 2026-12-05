@@ -165,18 +165,6 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div>
-        <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
-          <span className="text-xs text-muted-foreground">
-            {treeRows.length > 1
-              ? "The member you placed on each wing - not anyone further down their own team."
-              : networkEmptyMessage}
-          </span>
-        </div>
-        <TreeFullscreenPanel roots={treeRoots} emptyMessage={networkEmptyMessage} />
-      </div>
-
       <div className="flex flex-wrap items-center gap-3">
         {smAddMemberCard}
         {smTopupCard}
@@ -248,6 +236,17 @@ export default async function DashboardPage() {
         )}
       </div>
 
+      <div>
+        <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
+          <span className="text-xs text-muted-foreground">
+            {treeRows.length > 1
+              ? "The member you placed on each wing - not anyone further down their own team."
+              : networkEmptyMessage}
+          </span>
+        </div>
+        <TreeFullscreenPanel roots={treeRoots} emptyMessage={networkEmptyMessage} />
+      </div>
     </div>
   );
 }
