@@ -247,6 +247,49 @@ export function NetworkTreeDiagram({
           white-space: nowrap;
           margin: 0;
         }
+
+        /* On a genuinely large screen a small tree (a member's own 1-2
+           picks, or even an SM's tree before it's grown much) ends up
+           looking lost in a sea of empty card space - this widens the
+           cards/avatars/text themselves so the tree reads as properly
+           sized for the screen it's on, rather than shrinking the empty
+           space around it (which would need a max-width on the whole
+           panel instead, affecting every tree size, not just small
+           ones). Every property here is horizontal (width, horizontal
+           padding, font-size) - vertical spacing (the 28px row-to-row
+           connector height) is intentionally untouched, so this never
+           changes how TALL the tree is, only how wide each card reads.
+        */
+        @media (min-width: 1024px) {
+          .nt-tree li {
+            padding-left: 20px;
+            padding-right: 20px;
+          }
+          .nt-card {
+            min-width: 170px;
+            max-width: 200px;
+            padding: 14px 18px;
+            gap: 7px;
+          }
+          .nt-wing,
+          .nt-depth {
+            font-size: 10px;
+          }
+          .nt-avatar {
+            width: 38px;
+            height: 38px;
+            font-size: 14px;
+          }
+          .nt-avatar-root {
+            width: 44px;
+            height: 44px;
+            font-size: 16px;
+          }
+          .nt-name {
+            font-size: 14px;
+            max-width: 184px;
+          }
+        }
       `}</style>
     </div>
   );
