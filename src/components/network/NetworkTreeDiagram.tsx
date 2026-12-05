@@ -98,6 +98,16 @@ export function NetworkTreeDiagram({
           list-style: none;
           margin: 0;
           padding: 0;
+          /* Needed so each nested <ul>'s own ::before connector (the
+             rule below, ".nt-tree ul ul::before") positions itself
+             relative to THAT ul, not to whichever ancestor <li>
+             happens to have position:relative - without this, the
+             line computes against the wrong box and ends up collapsed
+             into the row above instead of running between the two
+             cards (most visible on a single-child chain, where it
+             looked like the connecting line was missing/merged into
+             the card above it). */
+          position: relative;
         }
         .nt-tree {
           min-width: max-content;

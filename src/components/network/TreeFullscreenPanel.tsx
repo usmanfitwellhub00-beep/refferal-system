@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, Download } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { NetworkTreeDiagram } from "@/components/network/NetworkTreeDiagram";
 import { CollapsibleNetworkTree } from "@/components/network/CollapsibleNetworkTree";
+import { downloadTreeImage } from "@/lib/downloadTreeImage";
 import type { TreeNode } from "@/lib/networkTree";
 
 // Hosts the SM's hierarchy: the full branching diagram (NetworkTreeDiagram)
@@ -30,6 +31,7 @@ export function TreeFullscreenPanel({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const hasTree = roots.length > 0;
 
   useEffect(() => {
@@ -53,6 +55,22 @@ export function TreeFullscreenPanel({
       // Fullscreen can be blocked (iOS Safari, some embedded contexts,
       // user gesture requirements) - the toggle just silently has no
       // effect there; the tree is still fully usable without it.
+    }
+  }
+
+  // Draws the FULL tree (every node, regardless of what's currently
+  // expanded/collapsed on the phone view or scrolled into view on
+  // desktop) onto a canvas and downloads it as a PNG - works the same
+  // way on mobile and desktop since it never touches the DOM the two
+  // views render, it draws straight from `roots`. A brief disabled state
+  // just covers the (usually instant) canvas work so a second tap can't
+  // double-trigger the download.
+  function handleDownload() {
+    setIsExporting(true);
+    try {
+      downloadTreeImage(roots, "Your network", "network-tree.png");
+    } finally {
+      setIsExporting(false);
     }
   }
 
@@ -93,14 +111,25 @@ export function TreeFullscreenPanel({
               <span className="hidden sm:inline">Scroll sideways to see more of the tree.</span>
               <span className="sm:hidden">Tap the arrow next to a name to expand that branch.</span>
             </div>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent sm:inline-flex"
-            >
-              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              {isFullscreen ? "Exit full screen" : "View full screen"}
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={isExporting}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-60"
+              >
+                <Download size={14} />
+                Download tree
+              </button>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent sm:inline-flex"
+              >
+                {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                {isFullscreen ? "Exit full screen" : "View full screen"}
+              </button>
+            </div>
           </div>
         )}
 

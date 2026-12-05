@@ -9,13 +9,18 @@ import type { TreeNode } from "@/lib/networkTree";
 
 // Phone/small-screen view of the SM's hierarchy (see TreeFullscreenPanel,
 // which renders this below `sm` and the full branching NetworkTreeDiagram
-// at `sm` and up). The plain always-fully-expanded NetworkTreeView (used
-// as-is on the GM's /dashboard/network page) turned into a very long
-// scroll once a downline went several levels deep on a narrow screen -
-// this adds a per-node expand/collapse toggle (the client specifically
-// asked for a toggle "on each step/level") so only the first couple of
-// levels show by default, with a "+N" count on anything collapsed and
-// an Expand all / Collapse all shortcut at the top.
+// at `sm` and up). Each node still gets its own expand/collapse toggle
+// (the client asked for a toggle "on each step/level"), but the
+// indentation is capped after MAX_INDENT_DEPTH levels instead of growing
+// forever - on a long single-child chain (exactly what the demo data and
+// a real downline both produce) uncapped indent was pushing rows further
+// and further off the right edge of a phone screen until the member's
+// name had no room left and effectively disappeared. Past the cap every
+// deeper row sits at the same indent and falls back to a plain "lvl N"
+// tag (matching the desktop diagram's own label) to show depth instead.
+const MAX_INDENT_DEPTH = 4;
+const INDENT_PX = 14;
+
 function initials(name: string) {
   return name.replace(/\s*\(you\)\s*$/i, "").trim().charAt(0).toUpperCase() || "?";
 }
@@ -55,63 +60,80 @@ function TreeRow({
   const name = node.profile?.full_name ?? "Unknown member";
   const hasChildren = node.children.length > 0;
   const isExpanded = expandedIds.has(node.id);
+  // This row's OWN marginal indent - zero once past the cap, so the
+  // *cumulative* visual indent (each ancestor's own contribution, added
+  // up through normal DOM nesting) stops growing there too, instead of
+  // compounding forever.
+  const ownIndent = depth > 0 && depth <= MAX_INDENT_DEPTH ? INDENT_PX : 0;
+  const beyondCap = depth > MAX_INDENT_DEPTH;
 
-  return (
-    <div className={depth > 0 ? "ms-3 border-s border-border ps-3" : ""}>
-      <div className="flex items-center gap-2 py-2">
-        {hasChildren ? (
-          <button
-            type="button"
-            onClick={() => onToggle(node.id)}
-            aria-label={isExpanded ? "Collapse" : "Expand"}
-            aria-expanded={isExpanded}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted active:bg-muted"
-          >
-            {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          </button>
-        ) : (
-          <span className="h-6 w-6 shrink-0" />
-        )}
-
-        <div
-          className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
-            depth === 0
-              ? "bg-brand-600 text-white"
-              : node.wing === "right"
-                ? "bg-pink-100 text-pink-700"
-                : "bg-blue-100 text-blue-700"
-          )}
+  const row = (
+    <div className="flex items-center gap-2 py-2">
+      {hasChildren ? (
+        <button
+          type="button"
+          onClick={() => onToggle(node.id)}
+          aria-label={isExpanded ? "Collapse" : "Expand"}
+          aria-expanded={isExpanded}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted active:bg-muted"
         >
-          {initials(name)}
-        </div>
+          {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        </button>
+      ) : (
+        <span className="h-6 w-6 shrink-0" />
+      )}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-sm font-medium text-foreground">{name}</span>
-            {node.wing && (
-              <span
-                className={cn(
-                  "rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide",
-                  node.wing === "left" ? "bg-blue-100 text-blue-700" : "bg-pink-100 text-pink-700"
-                )}
-              >
-                {node.wing === "left" ? "L" : "R"}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {node.profile && (
-          <Badge status={node.profile.status} label={STATUS_LABELS[node.profile.status] ?? node.profile.status} />
+      <div
+        className={cn(
+          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+          depth === 0
+            ? "bg-brand-600 text-white"
+            : node.wing === "right"
+              ? "bg-pink-100 text-pink-700"
+              : "bg-blue-100 text-blue-700"
         )}
-        {hasChildren && !isExpanded && (
-          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            +{countDescendants(node)}
-          </span>
-        )}
+      >
+        {initials(name)}
       </div>
 
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="truncate text-sm font-medium text-foreground">{name}</span>
+          {node.wing && (
+            <span
+              className={cn(
+                "rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide",
+                node.wing === "left" ? "bg-blue-100 text-blue-700" : "bg-pink-100 text-pink-700"
+              )}
+            >
+              {node.wing === "left" ? "L" : "R"}
+            </span>
+          )}
+          {beyondCap && (
+            <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[9px] font-medium text-muted-foreground">
+              lvl {node.depth_level}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {node.profile && (
+        <Badge status={node.profile.status} label={STATUS_LABELS[node.profile.status] ?? node.profile.status} />
+      )}
+      {hasChildren && !isExpanded && (
+        <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          +{countDescendants(node)}
+        </span>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      style={ownIndent ? { paddingInlineStart: ownIndent } : undefined}
+      className={ownIndent ? "border-s border-border" : undefined}
+    >
+      {row}
       {hasChildren && isExpanded && (
         <div>
           {node.children.map((child) => (

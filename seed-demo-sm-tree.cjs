@@ -17,13 +17,18 @@
 //
 // Shape of the tree: fully branching (both wings) through level 3 (14
 // members: 2 + 4 + 8), then one single-file chain continuing down
-// through level 9 (6 more members) off the first level-3 branch - a
-// literally complete tree all the way to level 9 would need hundreds of
-// members, which isn't practical to seed or to look at on a phone
-// screen, so this shows real branching near the top AND real depth
-// without that. Wallets are a flat Rs 1000 placeholder each (the signup
-// amount), not a simulated commission run - this is a structural/visual
-// demo, not a financial one.
+// through level 20 (17 more members) off the first level-3 branch - a
+// literally complete tree reaches depth_level this far would need
+// hundreds of thousands of members (step N needs 2^(N-1) people on EACH
+// wing - see steps.ts - so a FULLY populated tree through step 16 alone
+// is 131,070 members), nowhere near practical to seed or to look at on a
+// phone screen. This instead shows real branching near the top, real
+// depth well past the UI's own tested limits, AND a step-progress badge
+// that reads "16 of 16" - by writing the level_leg_counts rows directly
+// (see the legCounts block below) rather than by actually growing the
+// tree to a completed step-16 size. Wallets are a flat Rs 1000
+// placeholder each (the signup amount), not a simulated commission run -
+// this is a structural/visual demo, not a financial one.
 
 const fs = require("fs");
 const path = require("path");
@@ -63,7 +68,7 @@ if (!MONGODB_URI) {
 }
 
 const DEMO_PREFIX = "DEMO - ";
-const MAX_DEPTH = 9;
+const MAX_DEPTH = 20;
 
 // Minimal schemas mirroring src/models exactly (same field names and
 // collection names) - kept standalone so this script has zero
@@ -218,8 +223,10 @@ async function seed() {
     level = next;
   }
 
-  // One deep chain, levels 4-9, continuing off the first level-3 node
-  // (the root's left-left-left branch).
+  // One deep chain, levels 4-MAX_DEPTH, continuing off the first level-3
+  // node (the root's left-left-left branch) - purely to give the tree
+  // UI something deep and narrow to render (single-child links all the
+  // way down), well past the depths exercised so far.
   let tailParent = level[0].id;
   for (let depth = 4; depth <= MAX_DEPTH; depth++) {
     const wing = depth % 2 === 0 ? "left" : "right";
@@ -227,20 +234,21 @@ async function seed() {
   }
 
   // Step-progress counters (level_leg_counts) for the SM root, so the
-  // Overview tab's "Your network steps" strip matches the tree instead
-  // of showing 0/16 - these are plain data rows, not a live commission
-  // run, so nothing gets paid out for them. Levels 1-3 are fully
-  // branched (both wings complete); levels 4-9 only have the single
-  // deep chain, all descending through the root's own left branch.
-  const legCounts = [
-    { level: 1, wing: "left", leg_count: 1 },
-    { level: 1, wing: "right", leg_count: 1 },
-    { level: 2, wing: "left", leg_count: 2 },
-    { level: 2, wing: "right", leg_count: 2 },
-    { level: 3, wing: "left", leg_count: 4 },
-    { level: 3, wing: "right", leg_count: 4 },
-    ...[4, 5, 6, 7, 8, 9].map((lvl) => ({ level: lvl, wing: "left", leg_count: 1 })),
-  ];
+  // Overview tab's "Your network steps" strip reads "Step 16 of 16"
+  // (TOTAL_STEPS in src/lib/steps.ts) - deliberately NOT derived from
+  // the actual tree above (which only has a handful of real members per
+  // level, not the 2^(level-1) per wing a genuinely complete level
+  // needs): these are plain data rows read straight by
+  // computeStepProgress(), not a live commission run, so nothing gets
+  // paid out for them and nothing elsewhere cross-checks them against
+  // real downline counts. This is what lets the demo show "fully maxed
+  // out" step math without an actually-complete (131,070-member) tree.
+  const legCounts = [];
+  for (let lvl = 1; lvl <= 16; lvl++) {
+    const capacityPerWing = 2 ** (lvl - 1);
+    legCounts.push({ level: lvl, wing: "left", leg_count: capacityPerWing });
+    legCounts.push({ level: lvl, wing: "right", leg_count: capacityPerWing });
+  }
   await LevelLegCount.insertMany(legCounts.map((lc) => ({ user_id: sm._id, ...lc })));
 
   console.log(`Created demo Sale Manager - login code: ${sm.referral_code}`);
