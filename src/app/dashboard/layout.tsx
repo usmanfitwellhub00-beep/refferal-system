@@ -4,7 +4,6 @@ import { GMShell } from "@/components/dashboard/GMShell";
 import { GMSidebar } from "@/components/dashboard/GMSidebar";
 import { GMTopbar } from "@/components/dashboard/GMTopbar";
 import { GMBottomNav } from "@/components/dashboard/GMBottomNav";
-import { SM_NAV_ITEMS } from "@/lib/smNav";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { profile, loginMode } = await requireDashboardAccess();
@@ -29,18 +28,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
     );
   }
 
-  const navItems = profile.is_sm ? SM_NAV_ITEMS : undefined;
+  // A plain string ("gm" | "sm"), never the nav items array itself - see
+  // GMSidebar.tsx's variant prop comment for why.
+  const variant = profile.is_sm ? "sm" : "gm";
 
   return (
     <GMShell>
-      <GMSidebar profile={profile} loginMode={loginMode} navItems={navItems} />
+      <GMSidebar profile={profile} loginMode={loginMode} variant={variant} />
       <div className="lg:ps-64">
         <GMTopbar profile={profile} loginMode={loginMode} />
         <main className="mx-auto w-full px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 2xl:max-w-[1680px]">
           {children}
         </main>
       </div>
-      <GMBottomNav navItems={navItems} />
+      <GMBottomNav variant={variant} />
     </GMShell>
   );
 }

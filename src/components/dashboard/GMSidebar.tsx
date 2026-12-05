@@ -10,7 +10,8 @@ import { ROLE_LABELS, profileHrefForRole } from "@/lib/constants";
 import { IdleLogout } from "@/components/auth/IdleLogout";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { GM_NAV_ITEMS, type NavItem } from "@/lib/gmNav";
+import { GM_NAV_ITEMS } from "@/lib/gmNav";
+import { SM_NAV_ITEMS } from "@/lib/smNav";
 import type { Profile } from "@/types/database.types";
 
 // Desktop-only (lg+) left sidebar for the GM's dashboard - mirrors
@@ -21,16 +22,22 @@ import type { Profile } from "@/types/database.types";
 export function GMSidebar({
   profile,
   loginMode,
-  navItems = GM_NAV_ITEMS,
+  variant = "gm",
 }: {
   profile: Profile;
   loginMode?: "code" | "credentials" | null;
   // Lets the same sidebar chrome serve a Sale Manager too (see
-  // SM_NAV_ITEMS in src/lib/smNav.ts and dashboard/layout.tsx) - defaults
-  // to the GM's own nav so every existing GMSidebar call site is
-  // unaffected.
-  navItems?: NavItem[];
+  // SM_NAV_ITEMS in src/lib/smNav.ts and dashboard/layout.tsx) - a plain
+  // string, not the nav items array itself: dashboard/layout.tsx is a
+  // Server Component, and a NavItem's `icon` is a component reference -
+  // passing that array across the server/client boundary as a prop
+  // throws at render time ("Functions cannot be passed directly to
+  // Client Components"). The array with its icon components stays
+  // entirely on this side of the boundary, imported directly here, same
+  // as the original GM-only version did.
+  variant?: "gm" | "sm";
 }) {
+  const navItems = variant === "sm" ? SM_NAV_ITEMS : GM_NAV_ITEMS;
   const pathname = usePathname();
   const { t } = useLocale();
   const toast = useToast();

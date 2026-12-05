@@ -4,12 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { GM_NAV_ITEMS, type NavItem } from "@/lib/gmNav";
+import { GM_NAV_ITEMS } from "@/lib/gmNav";
+import { SM_NAV_ITEMS } from "@/lib/smNav";
 
 // App-style fixed bottom tab bar for mobile/small screens (lg:hidden) -
 // mirrors AccountantBottomNav.tsx / AdminBottomNav.tsx. GMSidebar shows the
 // same 3 items on desktop.
-export function GMBottomNav({ navItems = GM_NAV_ITEMS }: { navItems?: NavItem[] } = {}) {
+// See GMSidebar.tsx's `variant` prop comment - a plain string crosses
+// the server/client boundary safely, the nav array with its icon
+// components never does.
+export function GMBottomNav({ variant = "gm" }: { variant?: "gm" | "sm" } = {}) {
+  const navItems = variant === "sm" ? SM_NAV_ITEMS : GM_NAV_ITEMS;
   const pathname = usePathname();
   const { t } = useLocale();
 
