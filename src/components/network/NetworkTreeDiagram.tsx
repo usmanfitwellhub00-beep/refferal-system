@@ -4,25 +4,33 @@ import type { TreeNode } from "@/lib/networkTree";
 
 // A real branching org-chart, not an indented list (see the older
 // NetworkTreeView, still used as-is on the GM's /dashboard/network page
-// so that already-shipped view is untouched) - the client asked
-// specifically for the hierarchy to look like a "tree", and an indented
-// list reads as a flat outline rather than a tree once it runs several
-// levels deep. Pure CSS connector lines via ::before/::after on <li>
-// (a well-known technique) - no charting library, nothing to npm
+// so that already-shipped view is untouched, and reused here too as the
+// simplified mobile view - see TreeFullscreenPanel.tsx) - the client
+// asked specifically for the hierarchy to look like a "tree", and an
+// indented list reads as a flat outline rather than a tree once it runs
+// several levels deep. Pure CSS connector lines via ::before/::after on
+// <li> (a well-known technique) - no charting library, nothing to npm
 // install. The outer div scrolls horizontally so width is never a
 // problem; depth stays narrow wherever a node has only one child (see
 // the :only-child rules below), which is exactly what a long single-file
 // downline chain looks like once a subtree thins out below its first
 // few fully-branched levels.
-function TreeNodeCard({ node }: { node: TreeNode }) {
+function initials(name: string) {
+  return name.replace(/\s*\(you\)\s*$/i, "").trim().charAt(0).toUpperCase() || "?";
+}
+
+function TreeNodeCard({ node, isRoot }: { node: TreeNode; isRoot: boolean }) {
   const name = node.profile?.full_name ?? "Unknown member";
   return (
-    <div className="nt-card">
+    <div className={`nt-card${isRoot ? " nt-card-root" : ""}`}>
       <div className="nt-card-top">
         {node.wing && (
           <span className={`nt-wing nt-wing-${node.wing}`}>{node.wing === "left" ? "L" : "R"}</span>
         )}
         <span className="nt-depth">lvl {node.depth_level}</span>
+      </div>
+      <div className={`nt-avatar${isRoot ? " nt-avatar-root" : ` nt-avatar-${node.wing ?? "left"}`}`}>
+        {initials(name)}
       </div>
       <p className="nt-name" title={name}>
         {name}
@@ -37,14 +45,14 @@ function TreeNodeCard({ node }: { node: TreeNode }) {
   );
 }
 
-function TreeBranch({ node }: { node: TreeNode }) {
+function TreeBranch({ node, depth }: { node: TreeNode; depth: number }) {
   return (
     <li>
-      <TreeNodeCard node={node} />
+      <TreeNodeCard node={node} isRoot={depth === 0} />
       {node.children.length > 0 && (
         <ul>
           {node.children.map((child) => (
-            <TreeBranch key={child.id} node={child} />
+            <TreeBranch key={child.id} node={child} depth={depth + 1} />
           ))}
         </ul>
       )}
@@ -67,7 +75,7 @@ export function NetworkTreeDiagram({
     <div className="nt-scroll">
       <ul className="nt-tree">
         {roots.map((root) => (
-          <TreeBranch key={root.id} node={root} />
+          <TreeBranch key={root.id} node={root} depth={0} />
         ))}
       </ul>
       {/* Plain CSS variables (var(--border) etc, defined in globals.css)
@@ -81,7 +89,7 @@ export function NetworkTreeDiagram({
         .nt-scroll {
           overflow-x: auto;
           overflow-y: hidden;
-          padding: 8px 4px 20px 4px;
+          padding: 12px 4px 24px 4px;
           -webkit-overflow-scrolling: touch;
         }
         .nt-tree, .nt-tree ul {
@@ -95,14 +103,14 @@ export function NetworkTreeDiagram({
           min-width: max-content;
         }
         .nt-tree ul {
-          padding-top: 24px;
+          padding-top: 28px;
         }
         .nt-tree li {
           position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 24px 8px 0 8px;
+          padding: 28px 10px 0 10px;
         }
         .nt-tree li::before,
         .nt-tree li::after {
@@ -111,7 +119,7 @@ export function NetworkTreeDiagram({
           top: 0;
           right: 50%;
           width: 50%;
-          height: 24px;
+          height: 28px;
           border-top: 2px solid var(--border);
         }
         .nt-tree li::after {
@@ -132,10 +140,10 @@ export function NetworkTreeDiagram({
         }
         .nt-tree li:last-child::before {
           border-right: 2px solid var(--border);
-          border-radius: 0 6px 0 0;
+          border-radius: 0 8px 0 0;
         }
         .nt-tree li:first-child::after {
-          border-radius: 6px 0 0 0;
+          border-radius: 8px 0 0 0;
         }
         .nt-tree ul ul::before {
           content: "";
@@ -143,21 +151,31 @@ export function NetworkTreeDiagram({
           top: 0;
           left: 50%;
           width: 0;
-          height: 24px;
+          height: 28px;
           border-left: 2px solid var(--border);
         }
         .nt-card {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 4px;
-          min-width: 104px;
-          max-width: 124px;
+          gap: 5px;
+          min-width: 116px;
+          max-width: 136px;
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 12px;
           background: var(--card);
-          padding: 8px 10px;
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+          padding: 10px 12px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .nt-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+        }
+        .nt-card-root {
+          border-color: var(--brand-600);
+          border-width: 2px;
+          box-shadow: 0 2px 10px rgba(86, 5, 145, 0.18);
         }
         .nt-card-top {
           display: flex;
@@ -183,12 +201,37 @@ export function NetworkTreeDiagram({
           font-size: 9px;
           color: var(--muted-foreground);
         }
+        .nt-avatar {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 30px;
+          height: 30px;
+          border-radius: 9999px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+        .nt-avatar-root {
+          background: var(--brand-600);
+          color: #fff;
+          width: 34px;
+          height: 34px;
+          font-size: 13px;
+        }
+        .nt-avatar-left {
+          background: #dbeafe;
+          color: #1d4ed8;
+        }
+        .nt-avatar-right {
+          background: #fce7f3;
+          color: #be185d;
+        }
         .nt-name {
           font-size: 12px;
           font-weight: 600;
           color: var(--foreground);
           text-align: center;
-          max-width: 112px;
+          max-width: 124px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;

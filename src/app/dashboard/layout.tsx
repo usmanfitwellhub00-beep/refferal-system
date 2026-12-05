@@ -33,15 +33,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const variant = profile.is_sm ? "sm" : "gm";
 
   return (
-    <GMShell>
-      <GMSidebar profile={profile} loginMode={loginMode} variant={variant} />
-      <div className="lg:ps-64">
-        <GMTopbar profile={profile} loginMode={loginMode} />
-        <main className="mx-auto w-full px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 2xl:max-w-[1680px]">
-          {children}
-        </main>
-      </div>
-      <GMBottomNav variant={variant} />
+    <GMShell
+      sidebar={<GMSidebar profile={profile} loginMode={loginMode} variant={variant} />}
+      bottomNav={<GMBottomNav variant={variant} />}
+    >
+      <GMTopbar profile={profile} loginMode={loginMode} />
+      <main className="mx-auto w-full px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6 2xl:max-w-[1680px]">
+        {children}
+      </main>
     </GMShell>
   );
 }

@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
-import { Card } from "@/components/ui/Card";
-import { NetworkTreeDiagram } from "@/components/network/NetworkTreeDiagram";
+import { TreeFullscreenPanel } from "@/components/network/TreeFullscreenPanel";
 import { getOwnSubtree } from "@/lib/subtree";
 import { buildTree, type MiniProfile } from "@/lib/networkTree";
 import type { BinaryTreeNode as BinaryTreeNodeDTO } from "@/types/database.types";
@@ -38,12 +37,10 @@ export default async function DashboardTreePage() {
         </p>
       </div>
 
-      <Card>
-        <NetworkTreeDiagram
-          roots={treeRoots}
-          emptyMessage="No one has been placed in your network yet."
-        />
-      </Card>
+      <TreeFullscreenPanel
+        roots={treeRoots}
+        emptyMessage="No one has been placed in your network yet."
+      />
     </div>
   );
 }
