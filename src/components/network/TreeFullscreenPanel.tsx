@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { NetworkTreeDiagram } from "@/components/network/NetworkTreeDiagram";
-import { NetworkTreeView } from "@/components/network/NetworkTreeView";
+import { CollapsibleNetworkTree } from "@/components/network/CollapsibleNetworkTree";
 import type { TreeNode } from "@/lib/networkTree";
 
 // Hosts the SM's hierarchy: the full branching diagram (NetworkTreeDiagram)
@@ -91,6 +91,7 @@ export function TreeFullscreenPanel({
                 Right wing
               </span>
               <span className="hidden sm:inline">Scroll sideways to see more of the tree.</span>
+              <span className="sm:hidden">Tap the arrow next to a name to expand that branch.</span>
             </div>
             <button
               type="button"
@@ -104,7 +105,7 @@ export function TreeFullscreenPanel({
         )}
 
         <div className="sm:hidden">
-          <NetworkTreeView roots={roots} emptyMessage={emptyMessage} />
+          <CollapsibleNetworkTree roots={roots} emptyMessage={emptyMessage} />
         </div>
         <div className="hidden sm:block">
           <NetworkTreeDiagram roots={roots} emptyMessage={emptyMessage} />
