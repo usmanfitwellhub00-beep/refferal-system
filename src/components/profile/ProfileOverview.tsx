@@ -9,13 +9,17 @@ import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Card } from "@/components/ui/Card";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { LogoutButton } from "@/components/admin/LogoutButton";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, isStaffRole } from "@/lib/constants";
 import { formatDateTime, shortId } from "@/lib/utils";
 import type { Profile as ProfileDTO } from "@/types/database.types";
 
 export function ProfileOverview({ profile }: { profile: ProfileDTO }) {
   const roleLabel = ROLE_LABELS[profile.role] ?? profile.role;
   const displayId = shortId(profile.id, profile.role);
+  // Only staff (admin/hr/accountant/owner) have a real, user-set
+  // password - a plain member/GM/SM signs in with their referral code
+  // instead (assigned, not chosen), so there is nothing to change here.
+  const canChangePassword = isStaffRole(profile.role);
   // is_gm is a flag, not a role - an accountant/hr/admin account can also
   // be a GM (see Profile.ts). For everyone except admin/owner, that GM
   // identity REPLACES their employee-role badge on their own profile
@@ -66,7 +70,7 @@ export function ProfileOverview({ profile }: { profile: ProfileDTO }) {
               pushed to the right of that block instead once there's room
               at sm+. */}
           <div className="flex flex-wrap items-center gap-2 sm:ms-auto sm:shrink-0">
-            <ChangePasswordDialog />
+            {canChangePassword && <ChangePasswordDialog />}
             <LogoutButton />
           </div>
         </div>

@@ -15,6 +15,19 @@ export const PAYMENT_ACCOUNTS = {
   },
 } as const;
 
+// Internal staff roles never go through the deposit/activation onboarding
+// flow, and are the only roles with a real, user-chosen password - a
+// plain member/GM/SM signs in with their referral code instead (see
+// CODE_RE in src/auth.ts), so there is nothing for them to change.
+// "owner" is the highest authority - above admin - and counts as staff
+// too. Lives here (not src/lib/auth.ts, which pulls in Mongoose/
+// next-auth) so client components can import it safely.
+export const STAFF_ROLES: UserRole[] = ["admin", "accountant", "hr", "owner"];
+
+export function isStaffRole(role: UserRole): boolean {
+  return STAFF_ROLES.includes(role);
+}
+
 export const ROLE_LABELS: Record<string, string> = {
   user: "Member",
   accountant: "Accountant",

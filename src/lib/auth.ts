@@ -3,7 +3,10 @@ import { auth, signOut } from "@/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Profile } from "@/models/Profile";
 import { toProfileDTO } from "@/lib/mappers";
+import { isStaffRole } from "@/lib/constants";
 import type { Profile as ProfileDTO, UserRole } from "@/types/database.types";
+
+export { isStaffRole };
 
 export async function getSessionProfile(): Promise<{
   userId: string | null;
@@ -47,17 +50,6 @@ export async function getSessionProfile(): Promise<{
   }
 
   return { userId, profile, loginMode };
-}
-
-// Internal staff roles never go through the deposit/activation onboarding
-// flow - their accounts are provisioned directly and can have their details
-// filled in later without that blocking login. Only the "user" (referral /
-// member) role is subject to the pending_payment / rejected onboarding gate.
-// "owner" is the highest authority - above admin - and counts as staff too.
-const STAFF_ROLES: UserRole[] = ["admin", "accountant", "hr", "owner"];
-
-export function isStaffRole(role: UserRole): boolean {
-  return STAFF_ROLES.includes(role);
 }
 
 // Where an authenticated, active user belongs based on their role. Owner

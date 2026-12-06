@@ -4,7 +4,7 @@ import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { AdminMobileAccountMenu } from "@/components/admin/AdminMobileAccountMenu";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { Tr } from "@/components/i18n/Tr";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, isStaffRole } from "@/lib/constants";
 import type { Profile } from "@/types/database.types";
 
 // Desktop header (lg+, next to the fixed sidebar) plus a compact mobile
@@ -20,6 +20,10 @@ export function GMTopbar({
   loginMode?: "code" | "credentials" | null;
 }) {
   const roleLabel = ROLE_LABELS[profile.role] ?? profile.role;
+  // Same rule as AdminMobileAccountMenu: a GM/SM (role "user") signs in
+  // with their referral code, not a chosen password, so there is
+  // nothing here for them to change.
+  const canChangePassword = isStaffRole(profile.role);
 
   return (
     <>
@@ -46,7 +50,7 @@ export function GMTopbar({
         <div />
 
         <div className="flex items-center gap-3">
-          <ChangePasswordDialog />
+          {canChangePassword && <ChangePasswordDialog />}
           <LanguageToggle />
           <ThemeToggle />
           <LogoutButton />

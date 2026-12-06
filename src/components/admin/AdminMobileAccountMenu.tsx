@@ -6,7 +6,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { ROLE_LABELS, profileHrefForRole } from "@/lib/constants";
+import { ROLE_LABELS, profileHrefForRole, isStaffRole } from "@/lib/constants";
 import { cx } from "@/lib/utils";
 import type { Profile } from "@/types/database.types";
 
@@ -37,6 +37,12 @@ export function AdminMobileAccountMenu({
   const { t } = useLocale();
   const roleLabel = ROLE_LABELS[profile.role] ?? profile.role;
   const initial = profile.full_name.charAt(0).toUpperCase();
+  // Only staff (admin/hr/accountant/owner) have a real, user-set
+  // password to change - a plain member/GM/SM signs in with their
+  // referral code (which IS the credential, assigned not chosen), so
+  // there is nothing for them to change here. See isStaffRole() in
+  // src/lib/auth.ts.
+  const canChangePassword = isStaffRole(profile.role);
   const profileHref = profileHrefForRole(profile.role, loginMode);
 
   return (
@@ -89,9 +95,11 @@ export function AdminMobileAccountMenu({
             </Link>
 
             <div className="mt-3 space-y-2">
-              <ChangePasswordDialog
-                triggerClassName="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted lg:hidden"
-              />
+              {canChangePassword && (
+                <ChangePasswordDialog
+                  triggerClassName="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted lg:hidden"
+                />
+              )}
               {/* Also reachable directly in the header (see LogoutButton.tsx's
                   own comment) - this copy makes it discoverable from inside
                   the profile/account menu too, on every role's dropdown,
