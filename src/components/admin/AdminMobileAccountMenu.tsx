@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
+import { LogoutButton } from "@/components/admin/LogoutButton";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ROLE_LABELS, profileHrefForRole } from "@/lib/constants";
 import { cx } from "@/lib/utils";
@@ -91,6 +92,11 @@ export function AdminMobileAccountMenu({
               <ChangePasswordDialog
                 triggerClassName="flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted lg:hidden"
               />
+              {/* Also reachable directly in the header (see LogoutButton.tsx's
+                  own comment) - this copy makes it discoverable from inside
+                  the profile/account menu too, on every role's dropdown,
+                  since that's the one place every role shares. */}
+              <LogoutButton className="w-full justify-center" />
             </div>
           </div>
         </>
