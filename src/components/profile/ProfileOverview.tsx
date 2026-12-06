@@ -39,27 +39,33 @@ export function ProfileOverview({ profile }: { profile: ProfileDTO }) {
         <p className="text-sm text-muted-foreground">Your account details.</p>
       </div>
       <Card>
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xl font-semibold text-white">
-            {profile.full_name.charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-foreground">{profile.full_name}</h2>
-              {showRoleBadge && (
-                <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">{roleLabel}</span>
-              )}
-              {profile.is_gm && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                  <Crown size={12} /> GM
-                </span>
-              )}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xl font-semibold text-white">
+              {profile.full_name.charAt(0).toUpperCase()}
             </div>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-              <Hash size={12} /> {displayId}
-            </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-foreground">{profile.full_name}</h2>
+                {showRoleBadge && (
+                  <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">{roleLabel}</span>
+                )}
+                {profile.is_gm && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                    <Crown size={12} /> GM
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                <Hash size={12} /> {displayId}
+              </p>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* Its own row, full-width, on mobile (two buttons next to a
+              name+avatar block was crowding/wrapping badly on a phone) -
+              pushed to the right of that block instead once there's room
+              at sm+. */}
+          <div className="flex flex-wrap items-center gap-2 sm:ms-auto sm:shrink-0">
             <ChangePasswordDialog />
             <LogoutButton />
           </div>
