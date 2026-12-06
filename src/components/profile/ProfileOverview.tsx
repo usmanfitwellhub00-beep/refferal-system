@@ -8,6 +8,7 @@ import { Mail, Phone, MapPin, Calendar, Hash, Crown } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Card } from "@/components/ui/Card";
 import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
+import { LogoutButton } from "@/components/admin/LogoutButton";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDateTime, shortId } from "@/lib/utils";
 import type { Profile as ProfileDTO } from "@/types/database.types";
@@ -58,7 +59,10 @@ export function ProfileOverview({ profile }: { profile: ProfileDTO }) {
               <Hash size={12} /> {displayId}
             </p>
           </div>
-          <ChangePasswordDialog />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ChangePasswordDialog />
+            <LogoutButton />
+          </div>
         </div>
       </Card>
       <Card>
