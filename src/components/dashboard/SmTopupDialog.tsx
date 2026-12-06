@@ -9,6 +9,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { PaymentInstructions } from "@/components/onboarding/PaymentInstructions";
 import { useToast } from "@/components/providers/ToastProvider";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { SIGNUP_DEPOSIT_AMOUNT } from "@/lib/constants";
 import type { PaymentMethod } from "@/types/database.types";
 import type { StepProgress } from "@/lib/steps";
@@ -39,6 +40,7 @@ export function SmTopupDialog({
   seatsRemaining: number;
   stepProgress: StepProgress;
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(submitSmTopupDeposit, initialState);
   const toast = useToast();
@@ -58,7 +60,7 @@ export function SmTopupDialog({
         className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
       >
         <Sparkles size={15} />
-        Add more seats
+        {t("topup.addMoreSeats")}
       </button>
 
       {open &&
@@ -73,13 +75,12 @@ export function SmTopupDialog({
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-foreground">
-                      Add more seats
+                      {t("topup.addMoreSeats")}
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      You&apos;re on step {stepProgress.currentStep} of 16 - Rs {SIGNUP_DEPOSIT_AMOUNT} per
-                      new member, no link or payment needed from them. The minimum here is Rs{" "}
-                      {SIGNUP_DEPOSIT_AMOUNT * 2} (1 new seat - your own first seat was already
-                      counted when you became a Sale Manager).
+                      {t("topup.youreOnStep")} {stepProgress.currentStep} {t("topup.of16")} - Rs{" "}
+                      {SIGNUP_DEPOSIT_AMOUNT} {t("topup.perNewMember")} {t("topup.minimumHereIsRs")}{" "}
+                      {SIGNUP_DEPOSIT_AMOUNT * 2} {t("topup.oneNewSeatNote")}
                     </p>
                   </div>
                 </div>
@@ -87,14 +88,14 @@ export function SmTopupDialog({
                   type="button"
                   onClick={() => setOpen(false)}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Close"
+                  aria-label={t("common.close")}
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <form action={formAction} className="space-y-4">
-                <Field label="Payment method" htmlFor="sm_payment_method">
+                <Field label={t("topup.paymentMethod")} htmlFor="sm_payment_method">
                   <select
                     id="sm_payment_method"
                     name="payment_method"
@@ -104,7 +105,7 @@ export function SmTopupDialog({
                     className={SELECT_CLASSES}
                   >
                     <option value="" disabled>
-                      Select a method
+                      {t("topup.selectMethod")}
                     </option>
                     <option value="easypaisa">Easypaisa</option>
                     <option value="jazzcash">JazzCash</option>
@@ -113,7 +114,7 @@ export function SmTopupDialog({
 
                 {method && <PaymentInstructions method={method} amount={amount} />}
 
-                <Field label="Amount" htmlFor="sm_amount">
+                <Field label={t("topup.amount")} htmlFor="sm_amount">
                   <Input
                     id="sm_amount"
                     name="amount"
@@ -126,26 +127,26 @@ export function SmTopupDialog({
                   />
                   {amount > SIGNUP_DEPOSIT_AMOUNT && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Grants {Math.max(0, Math.floor(amount / SIGNUP_DEPOSIT_AMOUNT) - 1)} extra
-                      seat(s) once approved.
+                      {t("topup.grantsPrefix")} {Math.max(0, Math.floor(amount / SIGNUP_DEPOSIT_AMOUNT) - 1)}{" "}
+                      {t("topup.extraSeatsSuffix")}
                     </p>
                   )}
                 </Field>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label="Account title" htmlFor="sm_account_title">
+                  <Field label={t("topup.accountTitle")} htmlFor="sm_account_title">
                     <Input id="sm_account_title" name="account_title" required />
                   </Field>
-                  <Field label="Account number" htmlFor="sm_account_number">
+                  <Field label={t("topup.accountNumber")} htmlFor="sm_account_number">
                     <Input id="sm_account_number" name="account_number" required />
                   </Field>
                 </div>
 
-                <Field label="Transaction / Till ID" htmlFor="sm_trx_id">
+                <Field label={t("topup.trxId")} htmlFor="sm_trx_id">
                   <Input id="sm_trx_id" name="trx_id" required placeholder="e.g. TRX-4821xxxx" />
                 </Field>
 
-                <Field label="Receipt / screenshot" htmlFor="sm_receipt">
+                <Field label={t("topup.receipt")} htmlFor="sm_receipt">
                   <input
                     id="sm_receipt"
                     name="receipt"
@@ -166,11 +167,11 @@ export function SmTopupDialog({
                     className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
                   >
                     <X size={15} />
-                    {state.success ? "Close" : "Cancel"}
+                    {state.success ? t("common.close") : t("common.cancel")}
                   </button>
-                  <SubmitButton pendingLabel="Submitting...">
+                  <SubmitButton pendingLabel={t("topup.submitting")}>
                     <Upload size={15} />
-                    Submit
+                    {t("common.submit")}
                   </SubmitButton>
                 </div>
               </form>

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { TreeFullscreenPanel } from "@/components/network/TreeFullscreenPanel";
+import { Tr } from "@/components/i18n/Tr";
 import { getOwnSubtree } from "@/lib/subtree";
 import { buildTree, type MiniProfile } from "@/lib/networkTree";
 import type { BinaryTreeNode as BinaryTreeNodeDTO } from "@/types/database.types";
@@ -29,17 +30,15 @@ export default async function DashboardTreePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Your network</h1>
+        <h1 className="text-2xl font-semibold text-foreground"><Tr k="network.yourNetwork" /></h1>
         <p className="text-sm text-muted-foreground">
-          {treeRows.length > 1
-            ? "Everyone under you, through every level."
-            : "No one has been placed in your network yet - add a prepaid member or share your links from the Overview tab."}
+          {treeRows.length > 1 ? <Tr k="network.allLevelsSm" /> : <Tr k="network.emptySmHint" />}
         </p>
       </div>
 
       <TreeFullscreenPanel
         roots={treeRoots}
-        emptyMessage="No one has been placed in your network yet."
+        emptyMessage={<Tr k="network.emptyShort" />}
       />
     </div>
   );

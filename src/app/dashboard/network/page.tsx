@@ -3,6 +3,7 @@ import { getSessionProfile } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Card } from "@/components/ui/Card";
 import { NetworkTreeView } from "@/components/network/NetworkTreeView";
+import { Tr } from "@/components/i18n/Tr";
 import { getOwnSubtree } from "@/lib/subtree";
 import { buildTree, type MiniProfile } from "@/lib/networkTree";
 import type { BinaryTreeNode as BinaryTreeNodeDTO } from "@/types/database.types";
@@ -31,18 +32,16 @@ export default async function DashboardNetworkPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Your network</h1>
+        <h1 className="text-2xl font-semibold text-foreground"><Tr k="network.yourNetwork" /></h1>
         <p className="text-sm text-muted-foreground">
-          {treeRows.length > 1
-            ? "Everyone under you, through every level - your own team only."
-            : "No one has been placed in your network yet."}
+          {treeRows.length > 1 ? <Tr k="network.allLevelsGm" /> : <Tr k="network.emptyShort" />}
         </p>
       </div>
 
       <Card>
         <NetworkTreeView
           roots={treeRoots}
-          emptyMessage="No one has been placed in your network yet."
+          emptyMessage={<Tr k="network.emptyShort" />}
         />
       </Card>
     </div>

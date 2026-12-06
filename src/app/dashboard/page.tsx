@@ -5,6 +5,7 @@ import { Wallet } from "@/models/Wallet";
 import { ReferralLink } from "@/models/ReferralLink";
 import { toWalletDTO } from "@/lib/mappers";
 import { Card } from "@/components/ui/Card";
+import { Tr } from "@/components/i18n/Tr";
 import { StatCard } from "@/components/ui/StatCard";
 import { PageGuide } from "@/components/ui/PageGuide";
 import { formatPKR } from "@/lib/utils";
@@ -87,14 +88,14 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         <div>
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold text-foreground">
-            Welcome, {profile!.full_name}
+            <Tr k="dashboard.welcomeName" />, {profile!.full_name}
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
               <Crown size={12} />
               GM
             </span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Your balances and progress - see the Referral Links and Network tabs for the rest.
+            <Tr k="dashboard.gmSubtitle" />
           </p>
         </div>
 
@@ -104,27 +105,25 @@ export default async function DashboardPage() {
           {smPromotionCard}
         </div>
 
-        <PageGuide title="How this page works">
+        <PageGuide title={<Tr k="common.howThisPageWorks" />}>
           <p>
-            Your balances update automatically as commissions are earned - see src/lib/commission.ts
-            for how each payout is calculated.
+            <Tr k="dashboard.guideBalanceNote" />
           </p>
           <p>
-            As the GM, your referral links and the complete network tree now live in their own
-            tabs (left on desktop, bottom on mobile) so this page stays quick to scan.
+            <Tr k="dashboard.guideGmTabs" />
           </p>
         </PageGuide>
 
         {profile?.referral_code && <LoginCodeCard code={profile.referral_code} />}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard icon={WalletIcon} label="Main balance" value={formatPKR(wallet?.main_balance ?? 0)} />
+          <StatCard icon={WalletIcon} label={<Tr k="dashboard.mainBalance" />} value={formatPKR(wallet?.main_balance ?? 0)} />
           <StatCard
             icon={ArrowDownToLine}
-            label="Withdrawable"
+            label={<Tr k="dashboard.withdrawable" />}
             value={formatPKR(wallet?.withdrawable_balance ?? 0)}
           />
-          <StatCard icon={TrendingUp} label="Total earned" value={formatPKR(wallet?.total_earned ?? 0)} />
+          <StatCard icon={TrendingUp} label={<Tr k="dashboard.totalEarned" />} value={formatPKR(wallet?.total_earned ?? 0)} />
         </div>
 
         <StepProgressCard progress={stepProgress} />
@@ -145,10 +144,6 @@ export default async function DashboardPage() {
   // person's own downline, and never their own upline. getDirectChildren
   // enforces this by what it fetches (one level deep, nothing more), not
   // by extra filtering on the result - see src/lib/subtree.ts.
-  const networkHeading = "Your left and right picks";
-  const networkEmptyMessage =
-    "You haven't placed anyone yet - share your left and right links below.";
-
   const { treeRows, profileById } = userId
     ? await getDirectChildren(userId)
     : { treeRows: [] as BinaryTreeNodeDTO[], profileById: new Map<string, MiniProfile>() };
@@ -158,10 +153,10 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold text-foreground">
-          Welcome, {profile!.full_name}
+          <Tr k="dashboard.welcomeName" />, {profile!.full_name}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Share your left and right wing links to grow your team.
+          <Tr k="dashboard.memberSubtitle" />
         </p>
       </div>
 
@@ -171,24 +166,23 @@ export default async function DashboardPage() {
         {smPromotionCard}
       </div>
 
-      <PageGuide title="How this page works">
+      <PageGuide title={<Tr k="common.howThisPageWorks" />}>
         <p>
-          Your balances update automatically as commissions are earned - see src/lib/commission.ts
-          for how each payout is calculated.
+          <Tr k="dashboard.guideBalanceNote" />
         </p>
-        <p>Share the left/right links below to place new members under you - each link can only be used once.</p>
+        <p><Tr k="dashboard.guideMemberLinks" /></p>
       </PageGuide>
 
       {profile?.referral_code && <LoginCodeCard code={profile.referral_code} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={WalletIcon} label="Main balance" value={formatPKR(wallet?.main_balance ?? 0)} />
+        <StatCard icon={WalletIcon} label={<Tr k="dashboard.mainBalance" />} value={formatPKR(wallet?.main_balance ?? 0)} />
         <StatCard
           icon={ArrowDownToLine}
-          label="Withdrawable"
+          label={<Tr k="dashboard.withdrawable" />}
           value={formatPKR(wallet?.withdrawable_balance ?? 0)}
         />
-        <StatCard icon={TrendingUp} label="Total earned" value={formatPKR(wallet?.total_earned ?? 0)} />
+        <StatCard icon={TrendingUp} label={<Tr k="dashboard.totalEarned" />} value={formatPKR(wallet?.total_earned ?? 0)} />
       </div>
 
       <StepProgressCard progress={stepProgress} />
@@ -209,8 +203,8 @@ export default async function DashboardPage() {
               <Link2Off size={18} />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Left wing link</p>
-              <p className="mt-1 text-sm text-muted-foreground">Not generated yet.</p>
+              <p className="text-sm text-muted-foreground"><Tr k="links.leftWingLink" /></p>
+              <p className="mt-1 text-sm text-muted-foreground"><Tr k="links.notGeneratedYet" /></p>
             </div>
           </Card>
         )}
@@ -229,8 +223,8 @@ export default async function DashboardPage() {
               <Link2Off size={18} />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Right wing link</p>
-              <p className="mt-1 text-sm text-muted-foreground">Not generated yet.</p>
+              <p className="text-sm text-muted-foreground"><Tr k="links.rightWingLink" /></p>
+              <p className="mt-1 text-sm text-muted-foreground"><Tr k="links.notGeneratedYet" /></p>
             </div>
           </Card>
         )}
@@ -238,14 +232,12 @@ export default async function DashboardPage() {
 
       <div>
         <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-sm font-semibold text-foreground">{networkHeading}</h2>
+          <h2 className="text-sm font-semibold text-foreground"><Tr k="dashboard.yourPicks" /></h2>
           <span className="text-xs text-muted-foreground">
-            {treeRows.length > 1
-              ? "The member you placed on each wing - not anyone further down their own team."
-              : networkEmptyMessage}
+            {treeRows.length > 1 ? <Tr k="dashboard.picksHint" /> : <Tr k="dashboard.noPicksYet" />}
           </span>
         </div>
-        <TreeFullscreenPanel roots={treeRoots} emptyMessage={networkEmptyMessage} />
+        <TreeFullscreenPanel roots={treeRoots} emptyMessage={<Tr k="dashboard.noPicksYet" />} />
       </div>
     </div>
   );

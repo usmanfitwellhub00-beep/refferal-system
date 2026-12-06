@@ -150,7 +150,7 @@ export function CollapsibleNetworkTree({
   emptyMessage,
 }: {
   roots: TreeNode[];
-  emptyMessage: string;
+  emptyMessage: React.ReactNode;
 }) {
   // Root plus its direct children start expanded (two levels straight
   // away, so there's still something to look at), everything below that

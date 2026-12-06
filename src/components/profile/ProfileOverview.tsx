@@ -52,7 +52,7 @@ export function ProfileOverview({ profile }: { profile: ProfileDTO }) {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-semibold text-foreground">{profile.full_name}</h2>
                 {showRoleBadge && (
-                  <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">{roleLabel}</span>
+                  <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">{roleLabel}</span>
                 )}
                 {profile.is_gm && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">

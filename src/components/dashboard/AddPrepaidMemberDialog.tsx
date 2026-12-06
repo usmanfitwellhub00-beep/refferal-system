@@ -7,6 +7,7 @@ import { addPrepaidMemberAction, type AddPrepaidMemberState, type OpenSmSlot } f
 import { Field, Input, Label } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { useToast } from "@/components/providers/ToastProvider";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const initialState: AddPrepaidMemberState = {};
 
@@ -24,6 +25,7 @@ export function AddPrepaidMemberDialog({
   seatsRemaining: number;
   slots: OpenSmSlot[];
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(addPrepaidMemberAction, initialState);
   const toast = useToast();
@@ -31,7 +33,7 @@ export function AddPrepaidMemberDialog({
 
   useEffect(() => {
     if (state.error) toast.error(state.error);
-    if (state.success) toast.success(state.code ? "Member added - login code below." : state.success);
+    if (state.success) toast.success(state.code ? t("addMember.addedToast") : state.success);
   }, [state]);
 
   async function copyCode() {
@@ -56,7 +58,8 @@ export function AddPrepaidMemberDialog({
         className="inline-flex items-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300"
       >
         <UserPlus size={15} />
-        Add member ({seatsRemaining} seat{seatsRemaining === 1 ? "" : "s"} left)
+        {t("addMember.triggerButton")} ({seatsRemaining}{" "}
+        {seatsRemaining === 1 ? t("addMember.seatSingular") : t("addMember.seatPlural")})
       </button>
 
       {open &&
@@ -70,10 +73,9 @@ export function AddPrepaidMemberDialog({
                     <UserPlus size={18} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground">Add a prepaid member</h3>
+                    <h3 className="text-lg font-semibold text-foreground">{t("addMember.modalTitle")}</h3>
                     <p className="text-xs text-muted-foreground">
-                      No link or payment needed from them - this uses one of your {seatsRemaining}{" "}
-                      remaining seats.
+                      {t("addMember.noLinkNeeded")} {seatsRemaining} {t("addMember.remainingSeats")}
                     </p>
                   </div>
                 </div>
@@ -81,18 +83,18 @@ export function AddPrepaidMemberDialog({
                   type="button"
                   onClick={() => setOpen(false)}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Close"
+                  aria-label={t("common.close")}
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <form action={formAction} className="space-y-4">
-                <Field label="Full name" htmlFor="sm_full_name">
+                <Field label={t("addMember.fullName")} htmlFor="sm_full_name">
                   <Input id="sm_full_name" name="full_name" type="text" required />
                 </Field>
 
-                <Field label="CNIC" htmlFor="sm_cnic">
+                <Field label={t("addMember.cnic")} htmlFor="sm_cnic">
                   <Input
                     id="sm_cnic"
                     name="cnic"
@@ -105,7 +107,7 @@ export function AddPrepaidMemberDialog({
                   />
                 </Field>
 
-                <Field label="Phone" htmlFor="sm_phone">
+                <Field label={t("addMember.phone")} htmlFor="sm_phone">
                   <Input
                     id="sm_phone"
                     name="phone"
@@ -120,7 +122,7 @@ export function AddPrepaidMemberDialog({
                 </Field>
 
                 <div>
-                  <Label htmlFor="sm_slot">Place under</Label>
+                  <Label htmlFor="sm_slot">{t("addMember.placeUnder")}</Label>
                   <select
                     id="sm_slot"
                     name="slot"
@@ -129,11 +131,11 @@ export function AddPrepaidMemberDialog({
                     className="block w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   >
                     <option value="" disabled>
-                      Select an open wing
+                      {t("addMember.selectWing")}
                     </option>
-                    {slots.map((s) => (
-                      <option key={`${s.parentUserId}:${s.wing}`} value={`${s.parentUserId}:${s.wing}`}>
-                        {s.parentLabel} - {s.wing === "left" ? "Left" : "Right"} wing
+                    {slots.map((slot) => (
+                      <option key={`${slot.parentUserId}:${slot.wing}`} value={`${slot.parentUserId}:${slot.wing}`}>
+                        {slot.parentLabel} - {slot.wing === "left" ? t("links.left") : t("links.right")} {t("links.wing")}
                       </option>
                     ))}
                   </select>
@@ -156,7 +158,7 @@ export function AddPrepaidMemberDialog({
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-card px-3 py-2 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900/50 dark:text-emerald-400"
                         >
                           {codeCopied ? <Check size={14} /> : <Copy size={14} />}
-                          {codeCopied ? "Copied" : "Copy"}
+                          {codeCopied ? t("common.copied") : t("common.copy")}
                         </button>
                       </div>
                     )}
@@ -170,11 +172,11 @@ export function AddPrepaidMemberDialog({
                     className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
                   >
                     <X size={15} />
-                    {state.success ? "Close" : "Cancel"}
+                    {state.success ? t("common.close") : t("common.cancel")}
                   </button>
-                  <SubmitButton pendingLabel="Adding...">
+                  <SubmitButton pendingLabel={t("addMember.adding")}>
                     <UserPlus size={15} />
-                    Add member
+                    {t("addMember.triggerButton")}
                   </SubmitButton>
                 </div>
               </form>

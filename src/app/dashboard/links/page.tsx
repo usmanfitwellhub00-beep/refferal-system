@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { buildReferralUrl } from "@/lib/constants";
 import { isLinkTimedOut, isUsedLinkOrphaned } from "@/lib/referralLinks";
 import { ReferralLinkCard } from "@/components/dashboard/ReferralLinkCard";
+import { Tr } from "@/components/i18n/Tr";
 import { Link2Off } from "lucide-react";
 
 export default async function DashboardLinksPage() {
@@ -30,9 +31,9 @@ export default async function DashboardLinksPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Referral Links</h1>
+        <h1 className="text-2xl font-semibold text-foreground"><Tr k="links.pageTitle" /></h1>
         <p className="text-sm text-muted-foreground">
-          Share your left and right wing links to grow your team.
+          <Tr k="dashboard.memberSubtitle" />
         </p>
       </div>
 
@@ -52,8 +53,8 @@ export default async function DashboardLinksPage() {
               <Link2Off size={18} />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Left wing link</p>
-              <p className="mt-1 text-sm text-muted-foreground">Not generated yet.</p>
+              <p className="text-sm text-muted-foreground"><Tr k="links.leftWingLink" /></p>
+              <p className="mt-1 text-sm text-muted-foreground"><Tr k="links.notGeneratedYet" /></p>
             </div>
           </Card>
         )}
@@ -72,8 +73,8 @@ export default async function DashboardLinksPage() {
               <Link2Off size={18} />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Right wing link</p>
-              <p className="mt-1 text-sm text-muted-foreground">Not generated yet.</p>
+              <p className="text-sm text-muted-foreground"><Tr k="links.rightWingLink" /></p>
+              <p className="mt-1 text-sm text-muted-foreground"><Tr k="links.notGeneratedYet" /></p>
             </div>
           </Card>
         )}

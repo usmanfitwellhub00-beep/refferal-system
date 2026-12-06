@@ -5,6 +5,7 @@ import { Profile } from "@/models/Profile";
 import { Card } from "@/components/ui/Card";
 import { getAppUrl } from "@/lib/constants";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { Tr } from "@/components/i18n/Tr";
 
 // Converts an 11-digit local number (0300xxxxxxx) into the
 // international format wa.me needs (92300xxxxxxx). Every active
@@ -50,10 +51,9 @@ export default async function ApprovedUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Approved Users</h1>
+        <h1 className="text-2xl font-semibold text-foreground"><Tr k="approvedUsers.title" /></h1>
         <p className="text-sm text-muted-foreground">
-          Everyone whose payment has been approved - send them their login details on
-          WhatsApp once, or again any time.
+          <Tr k="approvedUsers.subtitle" />
         </p>
       </div>
 
@@ -61,10 +61,10 @@ export default async function ApprovedUsersPage() {
         <table className="w-full text-start text-sm">
           <thead className="border-b border-border bg-muted text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 text-center">Referral Code</th>
-              <th className="px-4 py-3 text-center">Person Name</th>
-              <th className="px-4 py-3 text-center">WhatsApp Number</th>
-              <th className="px-4 py-3 text-end">Action</th>
+              <th className="px-4 py-3 text-center"><Tr k="approvedUsers.colCode" /></th>
+              <th className="px-4 py-3 text-center"><Tr k="approvedUsers.colName" /></th>
+              <th className="px-4 py-3 text-center"><Tr k="approvedUsers.colWhatsapp" /></th>
+              <th className="px-4 py-3 text-end"><Tr k="approvedUsers.colAction" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -92,7 +92,7 @@ export default async function ApprovedUsersPage() {
                         className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-700"
                       >
                         <WhatsAppIcon size={13} />
-                        Send WhatsApp
+                        <Tr k="approvedUsers.sendWhatsapp" />
                       </a>
                     ) : (
                       <span className="text-xs text-muted-foreground">-</span>
@@ -104,7 +104,7 @@ export default async function ApprovedUsersPage() {
             {profileDocs.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
-                  No approved members yet.
+                  <Tr k="approvedUsers.none" />
                 </td>
               </tr>
             )}

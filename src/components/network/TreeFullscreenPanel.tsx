@@ -27,7 +27,7 @@ export function TreeFullscreenPanel({
   emptyMessage,
 }: {
   roots: TreeNode[];
-  emptyMessage: string;
+  emptyMessage: React.ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);

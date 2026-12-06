@@ -6,6 +6,7 @@ import { loginUser, type ActionState } from "@/actions/auth";
 import { Field, Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { useToast } from "@/components/providers/ToastProvider";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const initialState: ActionState = {};
 
@@ -23,12 +24,14 @@ type Mode = "member" | "employee";
 //   their email OR phone, plus their real password.
 //
 // Neither mode links to a register screen - registration only ever
-// happens via a referral link. Always English - see LoginScreen.tsx.
+// happens via a referral link. Now reads the portal-wide locale toggle
+// (see LoginScreen.tsx for the toggle itself) instead of always English.
 export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
   const [mode, setMode] = useState<Mode>("member");
   const [code, setCode] = useState("");
   const [state, formAction] = useActionState(loginUser, initialState);
   const toast = useToast();
+  const { t } = useLocale();
   const isEmployee = mode === "employee";
 
   useEffect(() => {
@@ -38,41 +41,39 @@ export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">
           {isEmployee ? <Briefcase size={20} /> : <KeyRound size={20} />}
         </div>
         <div>
           <h2 className="text-xl font-semibold text-foreground">
-            {isEmployee ? "Employee sign in" : "Sign in with your code"}
+            {isEmployee ? t("login.employeeTitle") : t("login.memberTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {isEmployee
-              ? "Admins, accountants and other staff sign in here."
-              : "Enter the login code you received after your account was activated."}
+            {isEmployee ? t("login.employeeHint") : t("login.memberHint")}
           </p>
         </div>
       </div>
 
       {showIdleNotice && (
-        <p className="mb-5 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-          You were signed out after a period of inactivity. Please sign in again.
+        <p className="mb-5 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-100">
+          {t("login.idleNotice")}
         </p>
       )}
 
       {isEmployee ? (
         <form action={formAction} className="space-y-4" key="employee">
-          <Field label="Email or phone" htmlFor="identifier">
+          <Field label={t("login.emailOrPhone")} htmlFor="identifier">
             <Input
               id="identifier"
               name="identifier"
               type="text"
-              placeholder="Email or phone number"
+              placeholder={t("login.emailOrPhonePlaceholder")}
               required
               autoComplete="off"
             />
           </Field>
 
-          <Field label="Password" htmlFor="password">
+          <Field label={t("login.password")} htmlFor="password">
             <Input
               id="password"
               name="password"
@@ -84,14 +85,14 @@ export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
 
           {state.error && <p className="text-sm text-red-600">{state.error}</p>}
 
-          <SubmitButton className="w-full" pendingLabel="Signing in...">
+          <SubmitButton className="w-full" pendingLabel={t("login.signingIn")}>
             <LogIn size={15} />
-            Sign in
+            {t("login.signIn")}
           </SubmitButton>
         </form>
       ) : (
         <form action={formAction} className="space-y-4" key="member">
-          <Field label="Your login code" htmlFor="login_code">
+          <Field label={t("loginCode.title")} htmlFor="login_code">
             <Input
               id="login_code"
               type="text"
@@ -109,9 +110,9 @@ export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
 
           {state.error && <p className="text-sm text-red-600">{state.error}</p>}
 
-          <SubmitButton className="w-full" pendingLabel="Signing in...">
+          <SubmitButton className="w-full" pendingLabel={t("login.signingIn")}>
             <LogIn size={15} />
-            Sign in
+            {t("login.signIn")}
           </SubmitButton>
         </form>
       )}
@@ -124,7 +125,7 @@ export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft size={14} />
-            Back to member login
+            {t("login.backToMember")}
           </button>
         ) : (
           <button
@@ -133,7 +134,7 @@ export function LoginForm({ showIdleNotice }: { showIdleNotice?: boolean }) {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800"
           >
             <Briefcase size={14} />
-            Employee login
+            {t("login.employeeLogin")}
           </button>
         )}
       </div>

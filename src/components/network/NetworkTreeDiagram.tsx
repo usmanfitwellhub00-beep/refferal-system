@@ -65,7 +65,7 @@ export function NetworkTreeDiagram({
   emptyMessage,
 }: {
   roots: TreeNode[];
-  emptyMessage: string;
+  emptyMessage: React.ReactNode;
 }) {
   if (roots.length === 0) {
     return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;

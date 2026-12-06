@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { regenerateReferralLinkAction } from "@/actions/dashboard";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import type { WingSide } from "@/types/database.types";
 
 export function ReferralLinkCard({
@@ -23,6 +24,7 @@ export function ReferralLinkCard({
   // member was since fully deleted, see regenerateReferralLinkAction.
   canRegenerate: boolean;
 }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -50,13 +52,17 @@ export function ReferralLinkCard({
   return (
     <Card>
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium capitalize text-foreground">{wing} wing</p>
+        <p className="text-sm font-medium text-foreground">
+          {t(wing === "left" ? "links.left" : "links.right")} {t("links.wing")}
+        </p>
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-            blocked ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"
+            blocked
+              ? "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400"
+              : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
           }`}
         >
-          {isUsed ? "Used" : isTimedOut ? "Expired" : `${usesCount}/1 used`}
+          {isUsed ? t("links.used") : isTimedOut ? t("links.expired") : `${usesCount}/1 ${t("links.usesSuffix")}`}
         </span>
       </div>
 
@@ -73,7 +79,7 @@ export function ReferralLinkCard({
           disabled={isPending}
           className="mt-3 w-full rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPending ? "Regenerating..." : "Regenerate link"}
+          {isPending ? t("links.regenerating") : t("links.regenerateLink")}
         </button>
       ) : (
         <button
@@ -82,7 +88,7 @@ export function ReferralLinkCard({
           disabled={blocked}
           className="mt-3 w-full rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {copied ? "Copied!" : "Copy link"}
+          {copied ? t("links.copiedExclaim") : t("links.copyLink")}
         </button>
       )}
     </Card>

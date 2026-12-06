@@ -1,13 +1,15 @@
 import { Network } from "lucide-react";
 import { LoginBanner } from "@/components/auth/LoginBanner";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { LanguageToggle } from "@/components/LanguageToggle";
 
-// The login screen is always English and always left-to-right, regardless
-// of whatever language the portal is currently set to. Urdu is a
-// portal-only preference - set from inside the portal (AdminTopbar/
-// Navbar), applies only inside the portal, and never bleeds back onto
-// this public screen even though both read the same stored preference,
-// because this screen simply never reads it at all.
+// The login screen is always left-to-right regardless of locale (see the
+// project-wide dir="ltr" convention - RTL layout was never built, only
+// text swapping - matching every other shell in the portal). It now DOES
+// read the portal-wide language toggle though: previously this screen
+// never read the stored locale at all, so switching to Urdu anywhere in
+// the portal had no effect here. See LoginBanner.tsx (desktop toggle) and
+// the mobile row just below (mobile toggle).
 //
 // Desktop/tablet (sm+) is untouched - the original gradient header
 // banner with the card pulled up under it (-mt-8), exactly as before.
@@ -18,9 +20,12 @@ import { LoginForm } from "@/components/auth/LoginForm";
 export function LoginScreen({ showIdleNotice }: { showIdleNotice?: boolean }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-muted px-4 py-10 sm:block sm:px-0 sm:py-0">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg sm:hidden">
-        <Network size={26} />
-      </span>
+      <div className="flex w-full max-w-md items-center justify-between sm:hidden">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg">
+          <Network size={26} />
+        </span>
+        <LanguageToggle />
+      </div>
 
       <div className="hidden sm:block">
         <LoginBanner />

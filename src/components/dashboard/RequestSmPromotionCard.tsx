@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Sparkles, Clock } from "lucide-react";
 import { requestSmPromotionAction } from "@/actions/salesManager";
 import { useToast } from "@/components/providers/ToastProvider";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 // Lets an active GM ask the admin to convert their account to Sale
 // Manager (see requestSmPromotionAction in src/actions/salesManager.ts).
@@ -15,12 +16,13 @@ export function RequestSmPromotionCard({ alreadyRequested }: { alreadyRequested:
   const [requested, setRequested] = useState(alreadyRequested);
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
+  const { t } = useLocale();
 
   if (requested) {
     return (
       <div className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
         <Clock size={15} />
-        Sale Manager request pending admin review
+        {t("smPromotion.pending")}
       </div>
     );
   }
@@ -31,7 +33,7 @@ export function RequestSmPromotionCard({ alreadyRequested }: { alreadyRequested:
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(result.success ?? "Request sent.");
+        toast.success(result.success ?? t("smPromotion.requestSentToast"));
         setRequested(true);
       }
     });
@@ -45,7 +47,7 @@ export function RequestSmPromotionCard({ alreadyRequested }: { alreadyRequested:
       className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
     >
       <Sparkles size={15} />
-      {isPending ? "Requesting..." : "Request promotion to Sale Manager"}
+      {isPending ? t("smPromotion.requesting") : t("smPromotion.requestButton")}
     </button>
   );
 }
